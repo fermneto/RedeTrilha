@@ -8,6 +8,7 @@
 // e mudança na conversa; a página busca só o que falta (`depois=` a última que
 // ela tem), inclusive ao reconectar, então nada se perde se o stream cair.
 
+import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
@@ -48,6 +49,7 @@ const INTERVALO_DA_HORA_MS = 5 * 60_000;
 const AVISO_DE_CARACTERES = LIMITES.mensagem_max_caracteres - 1000;
 
 export default function ConversaPage() {
+  const t = useTranslations("Conversa");
   const id = Number(useParams<{ id: string }>().id);
   const euId = useSessaoObrigatoria()?.id ?? null;
   const [conversa, setConversa] = useState<Conversa | null>(null);
@@ -78,9 +80,9 @@ export default function ConversaPage() {
         .then(setConversa)
         .catch((e) => {
           if (ehNaoEncontrado(e)) setNaoExiste(true);
-          else setErro(mensagemDeFalha(e, "não deu para abrir a conversa"));
+          else setErro(mensagemDeFalha(e, t("falhaAbrir")));
         }),
-    [id],
+    [id, t],
   );
 
   // O que chegou depois da última que a tela tem (stream ou reconexão).
@@ -123,7 +125,7 @@ export default function ConversaPage() {
           .then((novas) => {
             const doOutro = novas.filter((m) => m.autor_id !== euIdAtual.current);
             const ultima = doOutro[doOutro.length - 1];
-            if (ultima) setAnuncio(`Nova mensagem: ${ultima.texto.split("\n")[0] || "um poema"}`);
+            if (ultima) setAnuncio(t("nova", { texto: ultima.texto.split("\n")[0] || t("umPoema") }));
           })
           .catch(() => undefined);
       } else if (evento.tipo === "lida") {
@@ -134,7 +136,7 @@ export default function ConversaPage() {
         recarregarConversa();
       }
     });
-  }, [id, buscarNovas, recarregarConversa]);
+  }, [id, buscarNovas, recarregarConversa, t]);
 
   // Leu o que está na tela: marca como lida, se a aba está visível e há algo novo.
   const ultimaNaTela = mensagens[mensagens.length - 1]?.id ?? 0;
@@ -181,7 +183,7 @@ export default function ConversaPage() {
       // Mantém na tela a mensagem que estava no topo.
       requestAnimationFrame(() => r?.scrollBy({ top: r.scrollHeight - altura }));
     } catch (e) {
-      setErro(mensagemDeFalha(e, "não deu para carregar as mensagens anteriores"));
+      setErro(mensagemDeFalha(e, t("falhaAnteriores")));
     }
   }
 
@@ -196,9 +198,9 @@ export default function ConversaPage() {
   if (naoExiste) {
     return (
       <div className="px-4 py-12 text-center">
-        <p className="font-bold">Conversa não encontrada</p>
+        <p className="font-bold">{t("naoEncontrada")}</p>
         <Link href="/mensagens" className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-destaque hover:underline">
-          voltar para as mensagens
+          {t("voltarMensagens")}
         </Link>
       </div>
     );
@@ -220,17 +222,17 @@ export default function ConversaPage() {
               onClick={carregarAnteriores}
               className="realce min-h-11 cursor-pointer rounded-full px-4 text-sm font-semibold text-destaque"
             >
-              mensagens anteriores
+              {t("anteriores")}
             </button>
           </div>
         )}
         {!conversa && !erro && mensagens.length === 0 && <EsqueletoDeMensagens />}
         {conversa && mensagens.length === 0 && (
           <p className="py-10 text-center text-sm text-tinta-suave">
-            Comece a conversa com @{conversa.outro.username}. Pode ser um verso.
+            {t("comece", { username: conversa.outro.username })}
           </p>
         )}
-        <ol aria-label="Mensagens" className="flex flex-col">
+        <ol aria-label={t("mensagens")} className="flex flex-col">
           {mensagens.map((m, i) => {
             const minha = m.autor_id === euId;
             const proxima = mensagens[i + 1];
@@ -249,7 +251,7 @@ export default function ConversaPage() {
                     {minhaUltima?.id === m.id && (
                       <>
                         {comHora && <span aria-hidden="true"> · </span>}
-                        {minhaUltima.rotulo}
+                        {t(minhaUltima.rotulo)}
                       </>
                     )}
                   </p>
@@ -273,6 +275,7 @@ export default function ConversaPage() {
 // num balão, à direita quando é minha. O poema fica fora do balão: um quadro dentro
 // de outro seria um cartão dentro de um cartão.
 function BalaoDaMensagem({ mensagem, minha }: { mensagem: Mensagem; minha: boolean }) {
+  const t = useTranslations("Conversa");
   return (
     <div className={`flex max-w-[88%] flex-col gap-1 ${minha ? "items-end" : "items-start"} sm:max-w-[80%]`}>
       {mensagem.post && (
@@ -287,7 +290,7 @@ function BalaoDaMensagem({ mensagem, minha }: { mensagem: Mensagem; minha: boole
       )}
       {mensagem.post_removido && (
         <p className="rounded-2xl border border-dashed border-borda px-4 py-3 text-sm text-tinta-suave italic">
-          poema removido pelo autor
+          {t("removido")}
         </p>
       )}
       {mensagem.texto.trim() && (
@@ -314,11 +317,12 @@ function Cabecalho({
   aoMudar: () => void;
   aoErro: (erro: string) => void;
 }) {
+  const t = useTranslations("Conversa");
   return (
     <header className="sticky top-0 z-10 flex min-h-13 items-center gap-3 border-b border-borda bg-papel px-[calc(var(--recuo-da-folha)+0.5rem)]">
       <Link
         href="/mensagens"
-        aria-label="Voltar para as mensagens"
+        aria-label={t("voltarRotulo")}
         className="realce flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
       >
         <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round">
@@ -333,7 +337,7 @@ function Cabecalho({
               <h1 className="truncate text-[1.0625rem] font-bold">{conversa.outro.name}</h1>
               <span className="block truncate text-[0.8125rem] text-tinta-suave">
                 @{conversa.outro.username}
-                {conversa.silenciada && " · silenciada"}
+                {conversa.silenciada && t("silenciadaSufixo")}
               </span>
             </span>
           </Link>
@@ -358,6 +362,7 @@ function MenuDaConversa({
   aoMudar: () => void;
   aoErro: (erro: string) => void;
 }) {
+  const t = useTranslations("Conversa");
   const [aberto, setAberto] = useState(false);
   const caixa = useRef<HTMLDivElement>(null);
   const botao = useRef<HTMLButtonElement>(null);
@@ -398,7 +403,7 @@ function MenuDaConversa({
         onClick={() => setAberto((a) => !a)}
         aria-expanded={aberto}
         aria-controls={idMenu}
-        aria-label="Opções da conversa"
+        aria-label={t("opcoes")}
         className="realce flex h-11 w-11 cursor-pointer items-center justify-center rounded-full"
       >
         <IconeMais className="h-5 w-5" />
@@ -412,24 +417,24 @@ function MenuDaConversa({
         <button
           type="button"
           className={item}
-          onClick={() => agir(() => silenciarConversa(conversa.id, !conversa.silenciada), "não deu para silenciar")}
+          onClick={() => agir(() => silenciarConversa(conversa.id, !conversa.silenciada), t("falhaSilenciar"))}
         >
-          {conversa.silenciada ? "Voltar a contar as não lidas" : "Silenciar conversa"}
+          {conversa.silenciada ? t("voltarContar") : t("silenciar")}
           <span className="block text-xs font-normal text-tinta-suave">
-            {conversa.silenciada ? "As mensagens voltam a aparecer no contador." : "As mensagens não entram no contador."}
+            {conversa.silenciada ? t("voltamContador") : t("naoEntram")}
           </span>
         </button>
         {conversa.bloqueei ? (
-          <button type="button" className={item} onClick={() => agir(() => bloquear(username, false), "não deu para desbloquear")}>
-            Desbloquear @{username}
+          <button type="button" className={item} onClick={() => agir(() => bloquear(username, false), t("falhaDesbloquear"))}>
+            {t("desbloquear", { username })}
           </button>
         ) : (
           <div className="px-4 py-2">
             <ConfirmacaoInline
-              pergunta={`Bloquear @${username}? Nenhum dos dois manda mais mensagem.`}
-              rotulo={`Bloquear @${username}`}
+              pergunta={t("bloquearPergunta", { username })}
+              rotulo={t("bloquear", { username })}
               classeDoBotao="min-h-11 w-full cursor-pointer text-left text-[0.9375rem] font-semibold text-destaque"
-              aoConfirmar={() => agir(() => bloquear(username, true), "não deu para bloquear")}
+              aoConfirmar={() => agir(() => bloquear(username, true), t("falhaBloquear"))}
               devolverFoco={false}
             />
           </div>
@@ -450,6 +455,7 @@ function Pe({
   aoEnviar: (texto: string) => Promise<void>;
   aoMudar: () => void;
 }) {
+  const t = useTranslations("Conversa");
   const router = useRouter();
   const [erro, setErro] = useState<string | null>(null);
   const fixo =
@@ -459,8 +465,10 @@ function Pe({
     return (
       <div className={fixo}>
         <p className="text-sm">
-          <span className="font-bold">@{conversa.outro.username}</span> quer conversar. Você não segue esta pessoa: se
-          aceitar, a conversa vai para a sua caixa e ela vê quando você ler.
+          {t.rich("querConversar", {
+            username: conversa.outro.username,
+            b: (c) => <span className="font-bold">{c}</span>,
+          })}
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <button
@@ -468,20 +476,20 @@ function Pe({
             onClick={() =>
               aceitarPedido(conversa.id)
                 .then(aoMudar)
-                .catch((e) => setErro(mensagemDeFalha(e, "não deu para aceitar")))
+                .catch((e) => setErro(mensagemDeFalha(e, t("falhaAceitar"))))
             }
             className="min-h-11 cursor-pointer rounded-full bg-tinta px-5 text-sm font-bold text-papel transition-[filter] duration-150 hover:brightness-125"
           >
-            Aceitar
+            {t("aceitar")}
           </button>
           <ConfirmacaoInline
-            pergunta="Recusar o pedido? A conversa some da sua lista."
-            rotulo="Recusar"
+            pergunta={t("recusarPergunta")}
+            rotulo={t("recusar")}
             classeDoBotao="realce min-h-11 cursor-pointer rounded-full border border-borda px-5 text-sm font-semibold"
             aoConfirmar={() =>
               recusarPedido(conversa.id)
                 .then(() => router.push("/mensagens?aba=pedidos"))
-                .catch((e) => setErro(mensagemDeFalha(e, "não deu para recusar")))
+                .catch((e) => setErro(mensagemDeFalha(e, t("falhaRecusar"))))
             }
           />
         </div>
@@ -500,11 +508,11 @@ function Pe({
             onClick={() =>
               bloquear(conversa.outro.username, false)
                 .then(aoMudar)
-                .catch((e) => setErro(mensagemDeFalha(e, "não deu para desbloquear")))
+                .catch((e) => setErro(mensagemDeFalha(e, t("falhaDesbloquear"))))
             }
             className="realce mt-2 min-h-11 cursor-pointer rounded-full border border-borda px-5 text-sm font-semibold"
           >
-            Desbloquear @{conversa.outro.username}
+            {t("desbloquear", { username: conversa.outro.username })}
           </button>
         )}
         {erro && <p className="mt-2 text-sm text-destaque">{erro}</p>}
@@ -520,6 +528,8 @@ function Pe({
 }
 
 function CampoDaMensagem({ para, aoEnviar }: { para: string; aoEnviar: (texto: string) => Promise<void> }) {
+  const t = useTranslations("Conversa");
+  const formato = useFormatter();
   const [texto, setTexto] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -546,7 +556,7 @@ function CampoDaMensagem({ para, aoEnviar }: { para: string; aoEnviar: (texto: s
       await aoEnviar(texto);
       setTexto("");
     } catch (err) {
-      setErro(mensagemDeFalha(err, "não deu para enviar"));
+      setErro(mensagemDeFalha(err, t("falhaEnviar")));
     } finally {
       setEnviando(false);
       campo.current?.focus();
@@ -557,7 +567,7 @@ function CampoDaMensagem({ para, aoEnviar }: { para: string; aoEnviar: (texto: s
     <form onSubmit={enviar} className="flex items-end gap-2">
       <div className="min-w-0 flex-1">
         <label className="sr-only" htmlFor={`${idDica}-campo`}>
-          Mensagem para @{para}
+          {t("mensagemPara", { username: para })}
         </label>
         <textarea
           id={`${idDica}-campo`}
@@ -569,14 +579,14 @@ function CampoDaMensagem({ para, aoEnviar }: { para: string; aoEnviar: (texto: s
             if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) void enviar();
           }}
           aria-describedby={idDica}
-          placeholder="Escreva uma mensagem"
+          placeholder={t("escreva")}
           className="block max-h-48 w-full resize-none rounded-[1.25rem] border border-borda bg-papel-alto px-4 py-2.5 font-serifada text-[1rem] leading-[1.6] text-tinta focus:border-destaque focus:ring-2 focus:ring-destaque/25 focus:outline-none"
         />
         <p id={idDica} className="mt-1 flex justify-between gap-2 px-1 text-xs text-tinta-suave">
-          <span>Enter quebra a linha; Ctrl+Enter envia.</span>
+          <span>{t("dica")}</span>
           {texto.length > AVISO_DE_CARACTERES && (
             <span className={`tabular-nums ${passou ? "font-semibold text-destaque" : ""}`}>
-              {texto.length.toLocaleString("pt-BR")}/{LIMITES.mensagem_max_caracteres.toLocaleString("pt-BR")}
+              {formato.number(texto.length)}/{formato.number(LIMITES.mensagem_max_caracteres)}
             </span>
           )}
         </p>
@@ -589,8 +599,8 @@ function CampoDaMensagem({ para, aoEnviar }: { para: string; aoEnviar: (texto: s
       <button
         type="submit"
         disabled={vazio || passou || enviando}
-        aria-label="Enviar"
-        title="Enviar (Ctrl+Enter)"
+        aria-label={t("enviar")}
+        title={t("enviarTitulo")}
         className="mb-[1.3125rem] flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-destaque text-papel transition-[filter,opacity] duration-150 hover:brightness-110 disabled:cursor-default disabled:opacity-40"
       >
         <IconeEnviar className="h-5 w-5" />

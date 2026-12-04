@@ -6,6 +6,7 @@
 // quem não é consagrado (que não tem login), também "Mensagem", que abre a conversa,
 // e "Bloquear" (ou "Desbloquear"), que vale para a rede inteira, como no X.
 
+import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -36,6 +37,7 @@ type Props = {
 };
 
 export function PerfilCabecalho({ perfil, proprio, aoMudar, aoEditar, aoMudarBloqueio }: Props) {
+  const t = useTranslations("PerfilTopo");
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const router = useRouter();
@@ -62,7 +64,7 @@ export function PerfilCabecalho({ perfil, proprio, aoMudar, aoEditar, aoMudarBlo
       setBloqueei(novo);
       if (novo && perfil.sigo) aoMudar({ ...perfil, sigo: false, seguidores: perfil.seguidores - 1 });
     } catch (e) {
-      setErro(mensagemDeFalha(e, novo ? "não deu para bloquear" : "não deu para desbloquear"));
+      setErro(mensagemDeFalha(e, novo ? t("falhaBloquear") : t("falhaDesbloquear")));
     }
   }
 
@@ -72,7 +74,7 @@ export function PerfilCabecalho({ perfil, proprio, aoMudar, aoEditar, aoMudarBlo
       const conversa = await abrirConversa(perfil.username);
       router.push(`/mensagens/${conversa.id}`);
     } catch (e) {
-      setErro(mensagemDeFalha(e, "não deu para abrir a conversa"));
+      setErro(mensagemDeFalha(e, t("falhaConversa")));
     }
   }
 
@@ -87,7 +89,7 @@ export function PerfilCabecalho({ perfil, proprio, aoMudar, aoEditar, aoMudarBlo
       await seguir(perfil.username, novo);
     } catch (e) {
       aoMudar(antes);
-      setErro(mensagemDeFalha(e, "não deu para seguir"));
+      setErro(mensagemDeFalha(e, t("falhaSeguir")));
     } finally {
       setEnviando(false);
     }
@@ -109,7 +111,7 @@ export function PerfilCabecalho({ perfil, proprio, aoMudar, aoEditar, aoMudarBlo
           <p className="text-sm text-tinta-suave">@{perfil.username}</p>
           {perfil.consagrado && (
             <p className="mt-1 text-sm text-tinta-suave tabular-nums">
-              {["Poeta consagrado", vida, "obra em domínio público"].filter(Boolean).join(" · ")}
+              {[t("consagrado"), vida, t("dominioPublico")].filter(Boolean).join(" · ")}
             </p>
           )}
         </div>
@@ -120,7 +122,7 @@ export function PerfilCabecalho({ perfil, proprio, aoMudar, aoEditar, aoMudarBlo
               onClick={aoEditar}
               className="shrink-0 cursor-pointer rounded border border-borda px-4 py-2 text-sm"
             >
-              Editar perfil
+              {t("editar")}
             </button>
             <MenuDoPerfil username={perfil.username} />
           </div>
@@ -130,8 +132,8 @@ export function PerfilCabecalho({ perfil, proprio, aoMudar, aoEditar, aoMudarBlo
               <button
                 type="button"
                 onClick={abrirMensagem}
-                aria-label={`Mensagem para @${perfil.username}`}
-                title="Mensagem"
+                aria-label={t("mensagemPara", { username: perfil.username })}
+                title={t("mensagem")}
                 className="realce flex h-[2.375rem] w-[2.375rem] cursor-pointer items-center justify-center rounded border border-borda"
               >
                 <IconeMensagens className="h-5 w-5" />
@@ -149,7 +151,7 @@ export function PerfilCabecalho({ perfil, proprio, aoMudar, aoEditar, aoMudarBlo
                     : "shrink-0 cursor-pointer rounded bg-tinta px-4 py-2 text-sm text-papel"
                 }
               >
-                {perfil.sigo ? "Deixar de seguir" : "Seguir"}
+                {perfil.sigo ? t("deixarDeSeguir") : t("seguir")}
               </button>
             )}
           </div>
@@ -159,9 +161,9 @@ export function PerfilCabecalho({ perfil, proprio, aoMudar, aoEditar, aoMudarBlo
       {perfil.bio && <p className="whitespace-pre-wrap break-words">{perfil.bio}</p>}
 
       <ul className="flex flex-wrap gap-x-5 text-sm text-tinta-suave">
-        <Contador n={perfil.poemas} singular="poema" plural="poemas" />
-        <Contador n={perfil.seguidores} singular="seguidor" plural="seguidores" />
-        <Contador n={perfil.seguindo} singular="seguindo" plural="seguindo" />
+        <Contador n={perfil.poemas} singular={t("poema")} plural={t("poemas")} />
+        <Contador n={perfil.seguidores} singular={t("seguidor")} plural={t("seguidores")} />
+        <Contador n={perfil.seguindo} singular={t("seguindo")} plural={t("seguindo")} />
       </ul>
 
       {/* Consagrado não tem preferências (não tem login); quem eu bloqueei, também não. */}
@@ -170,19 +172,19 @@ export function PerfilCabecalho({ perfil, proprio, aoMudar, aoEditar, aoMudarBlo
       {podeBloquear &&
         (bloqueei ? (
           <p className="flex flex-wrap items-center gap-x-3 text-sm text-tinta-suave">
-            Você bloqueou @{perfil.username}: vocês não se veem nos feeds e não interagem.
+            {t("bloqueou", { username: perfil.username })}
             <button
               type="button"
               onClick={() => alternarBloqueio(false)}
               className="min-h-11 cursor-pointer font-semibold text-destaque hover:underline"
             >
-              Desbloquear
+              {t("desbloquear")}
             </button>
           </p>
         ) : (
           <ConfirmacaoInline
-            pergunta={`Bloquear @${perfil.username}? Vocês deixam de se seguir e de se ver nos feeds.`}
-            rotulo={`Bloquear @${perfil.username}`}
+            pergunta={t("bloquearPergunta", { username: perfil.username })}
+            rotulo={t("bloquear", { username: perfil.username })}
             classeDoBotao="min-h-11 cursor-pointer text-sm text-tinta-suave hover:text-destaque hover:underline"
             aoConfirmar={() => alternarBloqueio(true)}
           />

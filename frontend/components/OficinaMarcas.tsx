@@ -5,6 +5,7 @@
 // POST /oficina/analise (backend/app/core/metrica.py), que mede o texto sem o
 // negrito, o itálico, o sublinhado e o tachado (core/marcas.py).
 
+import { useTranslations } from "next-intl";
 import { type RefObject, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 import { type AnaliseDoRascunho, analisarRascunho, marcaDoVerso } from "@/lib/api";
@@ -93,6 +94,7 @@ export function OficinaMarcas({
   texto: string;
   campo: RefObject<HTMLElement | null>;
 }) {
+  const t = useTranslations("Oficina");
   const [topos, setTopos] = useState<number[]>([]);
   const [alturaDaLinha, setAlturaDaLinha] = useState<string>("normal");
   const { opcoes, analise } = oficina;
@@ -130,7 +132,7 @@ export function OficinaMarcas({
           return (
             <span
               key={i}
-              title={toante ? "rima toante" : undefined}
+              title={toante ? t("toante") : undefined}
               className={`absolute right-0 text-xs whitespace-nowrap text-tinta-suave tabular-nums ${toante ? "italic" : ""}`}
               style={{ top: topos[i], lineHeight: alturaDaLinha }}
             >
@@ -146,6 +148,7 @@ export function OficinaMarcas({
 // (fica sobreposta). Abre por clique ou toque, fecha com Esc, de novo no "?" ou
 // clicando fora; o foco volta para o botão.
 function AjudaDaOficina() {
+  const t = useTranslations("Oficina");
   const [aberta, setAberta] = useState(false);
   const raiz = useRef<HTMLSpanElement>(null);
   const botao = useRef<HTMLButtonElement>(null);
@@ -174,7 +177,7 @@ function AjudaDaOficina() {
       <button
         ref={botao}
         type="button"
-        aria-label="o que é a oficina"
+        aria-label={t("oQueE")}
         aria-expanded={aberta}
         aria-controls={idPopover}
         onClick={() => setAberta((a) => !a)}
@@ -188,13 +191,9 @@ function AjudaDaOficina() {
           role="note"
           className="absolute top-full left-0 z-20 mt-2 w-72 max-w-[85vw] space-y-1.5 rounded-lg border border-borda bg-papel-alto p-3 font-serifada text-sm leading-snug text-tinta shadow-lg"
         >
-          <p>
-            Ajuda de escrita, só para você: não vai para o poema publicado. Conta as sílabas
-            poéticas (escansão) de cada verso e marca o esquema de rimas ao lado do texto.
-          </p>
+          <p>{t("ajuda")}</p>
           <p className="text-tinta-suave">
-            Ex.: <span className="tabular-nums">7 A · 7 B · 7 A · 7 B</span> (sete sílabas por
-            verso, rimas ABAB).
+            {t.rich("exemplo", { n: (c) => <span className="tabular-nums">{c}</span> })}
           </p>
         </div>
       )}
@@ -204,6 +203,7 @@ function AjudaDaOficina() {
 
 // Toggles, esquema de rimas e aviso de forma, logo abaixo do corpo do poema.
 export function OficinaPainel({ oficina }: { oficina: Oficina }) {
+  const t = useTranslations("Oficina");
   const { opcoes, alternar, analise, longoDemais } = oficina;
   const botao = (opcao: Opcao, rotulo: string, dica: string) => (
     <button
@@ -221,18 +221,18 @@ export function OficinaPainel({ oficina }: { oficina: Oficina }) {
   return (
     <div className="space-y-2 text-xs text-tinta-suave">
       <div className="flex flex-wrap items-center gap-2">
-        oficina
+        {t("oficina")}
         <AjudaDaOficina />
-        {botao("silabas", "sílabas", "contar as sílabas poéticas de cada verso")}
-        {botao("rimas", "rimas", "marcar o esquema de rimas (ABAB)")}
+        {botao("silabas", t("silabas"), t("silabasDica"))}
+        {botao("rimas", t("rimas"), t("rimasDica"))}
         {opcoes.rimas && analise?.esquema && (
-          <span className="tabular-nums" title="esquema de rimas">
+          <span className="tabular-nums" title={t("esquema")}>
             {analise.esquema}
           </span>
         )}
       </div>
       {longoDemais && (opcoes.silabas || opcoes.rimas) && (
-        <p>Texto longo demais para a oficina marcar (até {LIMITES.oficina_max_caracteres} caracteres).</p>
+        <p>{t("longo", { n: LIMITES.oficina_max_caracteres })}</p>
       )}
       {(opcoes.silabas || opcoes.rimas) && analise?.aviso && <p role="status">{analise.aviso}</p>}
     </div>

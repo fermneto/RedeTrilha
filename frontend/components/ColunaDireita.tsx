@@ -9,6 +9,7 @@
 // Enquanto carrega, cada bloco mostra o título e o esqueleto do conteúdo; depois,
 // some quando não tem o que mostrar (ou quando a rota falha).
 
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -35,6 +36,7 @@ const VERSOS_DO_DIA = 8;
 const CONSAGRADOS_NO_BLOCO = 3;
 
 export function ColunaDireita() {
+  const t = useTranslations("Coluna");
   const caminho = usePathname();
   const [logado, setLogado] = useState(false);
   const noExplorar = caminho === "/explorar";
@@ -44,7 +46,7 @@ export function ColunaDireita() {
   }, [caminho]);
 
   return (
-    <aside aria-label="Descobrir" className="space-y-8 px-(--recuo-da-folha) pt-10 pb-6">
+    <aside aria-label={t("descobrir")} className="space-y-8 px-(--recuo-da-folha) pt-10 pb-6">
       {logado && (
         <>
           {!noExplorar && <BuscaDoExplorar variante="coluna" />}
@@ -112,6 +114,7 @@ function IconeSeta({ className }: { className?: string }) {
 }
 
 function PoemaDoDia({ recolhivel }: { recolhivel?: Recolhivel }) {
+  const t = useTranslations("Coluna");
   // undefined enquanto carrega; null quando a rota falha.
   const [poema, setPoema] = useState<Post | null | undefined>(undefined);
 
@@ -123,7 +126,7 @@ function PoemaDoDia({ recolhivel }: { recolhivel?: Recolhivel }) {
 
   if (poema === undefined)
     return (
-      <Bloco titulo="Poema do dia" recolhivel={recolhivel}>
+      <Bloco titulo={t("poemaDoDia")} recolhivel={recolhivel}>
         <EsqueletoDoPoemaDoDia />
       </Bloco>
     );
@@ -132,7 +135,7 @@ function PoemaDoDia({ recolhivel }: { recolhivel?: Recolhivel }) {
   const corte = linhasDaPrevia(versos);
   const autor = poema.autor;
   return (
-    <Bloco titulo="Poema do dia" recolhivel={recolhivel}>
+    <Bloco titulo={t("poemaDoDia")} recolhivel={recolhivel}>
       <div className="surgir px-4 pb-4">
         {poema.titulo && <p className="poema-titulo mt-1 text-[1.0625rem]">{poema.titulo}</p>}
         <p className={`poema-corpo mt-2 text-[0.9375rem] leading-[1.7]${corte === null ? "" : " poema-cortado"}`}>
@@ -145,7 +148,7 @@ function PoemaDoDia({ recolhivel }: { recolhivel?: Recolhivel }) {
           href={`/poema/${poema.id}`}
           className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-destaque hover:underline"
         >
-          {corte === null ? "abrir poema" : "ler poema inteiro"}
+          {corte === null ? t("abrirPoema") : t("lerInteiro")}
         </Link>
       </div>
     </Bloco>
@@ -165,6 +168,7 @@ function linhasDaPrevia(versos: string[]): number | null {
 // Consagrados que o usuário ainda não segue. /usuarios não filtra por consagrado,
 // então o filtro é feito aqui sobre a primeira página (até 100 contas).
 function ConsagradosParaSeguir({ recolhivel }: { recolhivel?: Recolhivel }) {
+  const t = useTranslations("Coluna");
   // null enquanto carrega.
   const [poetas, setPoetas] = useState<User[] | null>(null);
 
@@ -190,13 +194,13 @@ function ConsagradosParaSeguir({ recolhivel }: { recolhivel?: Recolhivel }) {
 
   if (poetas === null)
     return (
-      <Bloco titulo="Consagrados para seguir" recolhivel={recolhivel}>
+      <Bloco titulo={t("consagrados")} recolhivel={recolhivel}>
         <EsqueletoDePessoas quantos={CONSAGRADOS_NO_BLOCO} comLink />
       </Bloco>
     );
   if (poetas.length === 0) return null;
   return (
-    <Bloco titulo="Consagrados para seguir" recolhivel={recolhivel}>
+    <Bloco titulo={t("consagrados")} recolhivel={recolhivel}>
       <ul className="surgir pb-2">
         {poetas.map((poeta) => (
           <li key={poeta.id}>
@@ -208,7 +212,7 @@ function ConsagradosParaSeguir({ recolhivel }: { recolhivel?: Recolhivel }) {
         href="/sugestoes"
         className="realce flex min-h-11 items-center rounded-b-2xl px-4 text-sm font-semibold text-destaque"
       >
-        ver mais poetas para seguir
+        {t("verMais")}
       </Link>
     </Bloco>
   );
@@ -216,6 +220,8 @@ function ConsagradosParaSeguir({ recolhivel }: { recolhivel?: Recolhivel }) {
 
 // Também no bloco "Quem seguir" do feed Para você (QuemSeguirNoFeed).
 function LinhaPoeta({ poeta }: { poeta: User }) {
+  const ts = useTranslations("Seguir");
+  const t = useTranslations("Coluna");
   const [sigo, setSigo] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState(false);
@@ -242,7 +248,7 @@ function LinhaPoeta({ poeta }: { poeta: User }) {
           <NomeAutor usuario={poeta} />
         </span>
         <p className="truncate text-sm text-tinta-suave">
-          {erro ? "não deu, tente de novo" : `@${poeta.username}`}
+          {erro ? t("tenteDeNovo") : `@${poeta.username}`}
         </p>
       </div>
       <button
@@ -250,14 +256,14 @@ function LinhaPoeta({ poeta }: { poeta: User }) {
         onClick={alternar}
         disabled={ocupado}
         aria-pressed={sigo}
-        aria-label={`Seguir ${poeta.name}`}
+        aria-label={ts("seguirNome", { nome: poeta.name })}
         className={`min-h-11 shrink-0 cursor-pointer rounded-full px-4 text-sm font-bold transition-colors duration-150 disabled:cursor-wait disabled:opacity-60 ${
           sigo
             ? "border border-borda text-tinta hover:border-destaque hover:text-destaque"
             : "bg-tinta text-papel hover:bg-tinta/85"
         }`}
       >
-        {sigo ? "Seguindo" : "Seguir"}
+        {sigo ? ts("seguindo") : ts("seguir")}
       </button>
     </div>
   );

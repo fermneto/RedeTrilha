@@ -16,6 +16,7 @@
 // Por cima das folhas, o folhear entre seções (components/Folhear.tsx); por cima
 // de tudo, as dicas do livro (components/DicasDoLivro.tsx).
 
+import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
@@ -34,6 +35,7 @@ function desenhaAsFolhas(caminho: string): boolean {
 }
 
 export function Caderno({ children }: { children: React.ReactNode }) {
+  const t = useTranslations("Folhas");
   const caminho = usePathname();
   const duplo = useDuplo();
   const miolo = useRef<HTMLElement>(null);
@@ -55,7 +57,7 @@ export function Caderno({ children }: { children: React.ReactNode }) {
       folhas={[
         {
           chave: caminho,
-          rotulo: "página",
+          rotulo: t("pagina"),
           esquerda: <div className="flex min-h-full flex-col px-(--recuo-da-folha) pb-6">{children}</div>,
           // Nas preferências, busca, poema do dia e sugestões não fazem sentido.
           direita: caminho === "/preferencias" ? undefined : <ColunaDireita />,

@@ -8,6 +8,7 @@
 // que chegaram sem ter sido vistos ficam com o fundo do painel nesta visita. Com
 // a página aberta, um aviso novo chega pelo stream e entra no topo.
 
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useCallback, useState } from "react";
 
@@ -54,6 +55,7 @@ const ICONES: Record<TipoDeAviso, (props: { className?: string }) => React.React
 const ouvirAvisos = (evento: EventoDeMensagem) => evento.tipo === "aviso" || evento.tipo === "conectou";
 
 export default function AvisosPage() {
+  const t = useTranslations("Avisos");
   useLoginObrigatorio();
   const { lista, recarregar: recarregarLista, carregarMais: carregarMaisAvisos } = useListaPorCursor(listarAvisos, chaveDoAviso);
   const [erro, setErro] = useState<string | null>(null);
@@ -71,7 +73,7 @@ export default function AvisosPage() {
           marcarAvisosLidos(maisRecente).catch(() => undefined);
         }
       })
-      .catch((e) => setErro(mensagemDeFalha(e, "não deu para carregar os avisos")));
+      .catch((e) => setErro(mensagemDeFalha(e, t("falha"))));
   }, [recarregarLista]);
   useRecarregarAoOuvir(recarregar, ouvirAvisos);
 
@@ -79,20 +81,20 @@ export default function AvisosPage() {
     try {
       await carregarMaisAvisos();
     } catch (e) {
-      setErro(mensagemDeFalha(e, "não deu para carregar mais avisos"));
+      setErro(mensagemDeFalha(e, t("falhaMais")));
     }
   }
 
   return (
     <div>
-      <CabecalhoPagina titulo="Avisos" />
+      <CabecalhoPagina titulo={t("titulo")} />
       {erro && <AvisoDeErro className="m-4">{erro}</AvisoDeErro>}
       {!lista ? (
         !erro && <EsqueletoDeAvisos quantos={6} />
       ) : lista.itens.length === 0 ? (
         <Vazio />
       ) : (
-        <ul aria-label="Avisos, o mais recente primeiro" className="surgir">
+        <ul aria-label={t("lista")} className="surgir">
           {lista.itens.map((aviso) => (
             <li key={chaveDoAviso(aviso)}>
               <LinhaDoAviso aviso={aviso} novo={!aviso.lido || novos.has(chaveDoAviso(aviso))} />
@@ -107,7 +109,7 @@ export default function AvisosPage() {
             onClick={carregarMais}
             className="realce min-h-11 cursor-pointer rounded-full px-4 text-sm font-semibold text-destaque"
           >
-            carregar mais avisos
+            {t("carregarMais")}
           </button>
         </div>
       )}
@@ -121,6 +123,7 @@ function chaveDoAviso(aviso: Aviso): string {
 }
 
 function LinhaDoAviso({ aviso, novo }: { aviso: Aviso; novo: boolean }) {
+  const t = useTranslations("Avisos");
   const Icone = ICONES[aviso.tipo];
   const ehComentario = aviso.comentario_id !== null;
   return (
@@ -140,7 +143,7 @@ function LinhaDoAviso({ aviso, novo }: { aviso: Aviso; novo: boolean }) {
           ))}
         </span>
         <span className="mt-1.5 block text-[0.9375rem] leading-5">
-          {novo && <span className="sr-only">Novo: </span>}
+          {novo && <span className="sr-only">{t("novo")}</span>}
           <span className="font-bold">{quemNoAviso(aviso)}</span> {acaoDoAviso(aviso)}
           <span aria-hidden="true" className="text-tinta-suave">
             {" "}
@@ -163,19 +166,19 @@ function LinhaDoAviso({ aviso, novo }: { aviso: Aviso; novo: boolean }) {
 }
 
 function Vazio() {
+  const t = useTranslations("Avisos");
   return (
     <div className="px-6 py-14 text-center">
       <IconeAvisos className="mx-auto h-10 w-10 text-tinta-suave" />
-      <p className="mt-4 font-serifada text-xl">Nenhum aviso por enquanto.</p>
+      <p className="mt-4 font-serifada text-xl">{t("nenhum")}</p>
       <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-tinta-suave">
-        Quando alguém curtir ou citar um poema seu, criticar um verso, responder ao seu comentário, seguir você ou
-        escrever uma estrofe na sua renga, aparece aqui.
+        {t("vazioTexto")}
       </p>
       <Link
         href="/escrever"
         className="mt-6 inline-flex min-h-11 items-center rounded-full bg-destaque px-5 text-sm font-semibold text-papel transition-[filter] duration-150 hover:brightness-110"
       >
-        Escrever um poema
+        {t("escrever")}
       </Link>
     </div>
   );

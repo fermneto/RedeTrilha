@@ -13,6 +13,7 @@
 // /rengas/3?versos=2-4 (do "comentar estes versos" no card) abre com os versos
 // selecionados e o campo de comentário focado.
 
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
@@ -52,7 +53,6 @@ import {
   type RengaDetalhe,
   type User,
 } from "@/lib/api";
-import { noPlural } from "@/lib/numeros";
 
 const botaoPrincipal =
   "min-h-11 cursor-pointer rounded-full bg-destaque px-5 text-sm font-bold text-papel transition-[filter] duration-150 hover:brightness-110 disabled:cursor-wait disabled:opacity-50";
@@ -64,6 +64,8 @@ const campo =
   "w-full rounded-xl border border-borda bg-papel px-3 py-2 text-tinta transition-colors duration-150 focus:border-destaque focus:ring-2 focus:ring-destaque/25 focus:outline-none";
 
 export default function RengaPage() {
+  const tr = useTranslations("Renga");
+  const t = useTranslations("RengaPagina");
   const router = useRouter();
   const id = Number(useParams<{ id: string }>().id);
   const [renga, setRenga] = useState<RengaDetalhe | null>(null);
@@ -100,7 +102,7 @@ export default function RengaPage() {
       })
       .catch((e) => {
         if (ehNaoEncontrado(e)) setNaoExiste(true);
-        else setErro(mensagemDeFalha(e, "não deu para carregar a renga"));
+        else setErro(mensagemDeFalha(e, t("falha")));
       });
   }, [id, router, carregarMarcas]);
 
@@ -114,15 +116,15 @@ export default function RengaPage() {
         fim,
         <span className="mt-1 mb-2 block font-sans text-[0.8125rem] text-tinta-suave">
           <span aria-hidden="true">— </span>
-          <span className="sr-only">estrofe de </span>
+          <span className="sr-only">{tr("estrofeDe")}</span>
           <NomeAutor usuario={e.autor} className="font-semibold" />
         </span>,
       );
     });
     return mapa;
-  }, [renga]);
+  }, [renga, tr]);
 
-  const cabecalho = <CabecalhoPagina titulo="Renga" comoTitulo={false} voltar />;
+  const cabecalho = <CabecalhoPagina titulo={t("renga")} comoTitulo={false} voltar />;
   // Sem a renga (ou com erro), uma folha só, com o aviso ou o esqueleto.
   const umaFolha = (rotulo: string, conteudo: React.ReactNode) => (
     <CadernoFolhas
@@ -143,20 +145,20 @@ export default function RengaPage() {
   );
   if (naoExiste)
     return umaFolha(
-      "renga não encontrada",
+      t("naoEncontradaRotulo"),
       <div className="px-4 py-10 text-center">
-        <h1 className="font-serifada text-xl">Renga não encontrada</h1>
+        <h1 className="font-serifada text-xl">{t("naoEncontrada")}</h1>
         <Link
           href="/explorar?aba=rengas"
           className="mt-4 inline-flex min-h-11 items-center text-sm text-destaque hover:underline"
         >
-          ver as rengas
+          {t("verRengas")}
         </Link>
       </div>,
     );
   if (erro)
     return umaFolha(erro, <AvisoDeErro className="m-4">{erro}</AvisoDeErro>);
-  if (!renga) return umaFolha("carregando a renga", <EsqueletoDaPaginaDaRenga />);
+  if (!renga) return umaFolha(t("carregando"), <EsqueletoDaPaginaDaRenga />);
 
   // Como o poema: na página dupla, a renga na esquerda e, na direita, as ações,
   // quem curtiu, repostou e citou, e os comentários; no celular, duas páginas, e
@@ -164,13 +166,13 @@ export default function RengaPage() {
   return (
     <CadernoFolhas
       key={renga.id}
-      anterior="voltar à renga"
-      proxima="ver ações e comentários"
+      anterior={t("voltar")}
+      proxima={t("verAcoes")}
       folhas={[
         {
           chave: `renga-${renga.id}`,
-          rotulo: `renga ${renga.titulo}`,
-          rotuloDaDireita: "ações e comentários",
+          rotulo: t("rotulo", { titulo: renga.titulo }),
+          rotuloDaDireita: t("acoesEComentarios"),
           esquerda: (
             <div className={`surgir ${MOLDURA}`}>
               {cabecalho}
@@ -231,6 +233,10 @@ function PaginaDaRenga({
   rodape: Map<number, React.ReactNode>;
   critica: CriticaAncorada;
 }) {
+  const tc = useTranslations("Caderno");
+  const trs = useTranslations("Rengas");
+  const tr = useTranslations("Renga");
+  const t = useTranslations("RengaPagina");
   const { duplo, mostrar } = useFolhas();
   const { aoComentar, aoFiltrar } = useIrParaComentarios(critica.setVerso);
 
@@ -246,13 +252,13 @@ function PaginaDaRenga({
         <p className="mt-3 text-[0.8125rem] leading-relaxed text-tinta-suave">
           <SeloDaRenga fechada={renga.fechada} />{" "}
           <span className="tabular-nums">
-            {renga.qtd_estrofes} de {renga.limite} estrofes
+            {tr("deEstrofes", { n: renga.qtd_estrofes, limite: renga.limite })}
           </span>
-          , {renga.modo === "aberta" ? "qualquer pessoa escreve" : "só convidados"}
+          , {renga.modo === "aberta" ? trs("qualquerPessoa") : trs("soConvidados")}
         </p>
         {renga.modo === "convidados" && renga.convidados.length > 0 && (
           <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-[0.8125rem] text-tinta-suave">
-            <span>convidados:</span>
+            <span>{t("convidados")}</span>
             <ListaDeAutores autores={renga.convidados} />
           </p>
         )}
@@ -276,11 +282,17 @@ function PaginaDaRenga({
         </div>
 
         <p className="mt-8 text-xs text-tinta-suave">
-          começada em <time dateTime={renga.created_at}>{formatarDataEHora(renga.created_at)}</time>
+          {t.rich("comecadaEm", {
+            data: formatarDataEHora(renga.created_at),
+            t: (c) => <time dateTime={renga.created_at}>{c}</time>,
+          })}
           {renga.fechada_em && (
             <>
               {" "}
-              · fechada em <time dateTime={renga.fechada_em}>{formatarDataEHora(renga.fechada_em)}</time>
+              {t.rich("fechadaEm", {
+                data: formatarDataEHora(renga.fechada_em),
+                t: (c) => <time dateTime={renga.fechada_em ?? undefined}>{c}</time>,
+              })}
             </>
           )}
         </p>
@@ -299,10 +311,10 @@ function PaginaDaRenga({
       {!renga.fechada && (
         <section aria-labelledby="titulo-proxima-estrofe" className="linha-da-folha border-b border-borda py-5">
           <h2 id="titulo-proxima-estrofe" className="text-sm font-semibold tracking-normal">
-            Próxima estrofe
+            {t("proximaEstrofe")}
             <span className="font-normal text-tinta-suave tabular-nums">
               {" "}
-              · {renga.qtd_estrofes + 1}ª de {renga.limite}
+              {tc("ordinalDe", { n: renga.qtd_estrofes + 1, limite: renga.limite })}
             </span>
           </h2>
           {renga.posso_escrever ? (
@@ -314,7 +326,7 @@ function PaginaDaRenga({
       )}
 
       {souCriador && !renga.fechada && (
-        <section aria-label="ações de quem criou" className="linha-da-folha space-y-5 border-b border-borda py-5">
+        <section aria-label={t("acoesCriador")} className="linha-da-folha space-y-5 border-b border-borda py-5">
           {renga.modo === "convidados" && <Convidar rengaId={renga.id} aoConvidar={aoMudar} />}
           <Encerrar rengaId={renga.id} aoEncerrar={aoMudar} />
         </section>
@@ -329,6 +341,7 @@ function PaginaDaRenga({
 
 // No celular, o caminho da renga para a página da conversa, como no poema.
 function IrParaAConversa({ comentarios, aoIr }: { comentarios: number; aoIr: () => void }) {
+  const tp = useTranslations("Poema");
   return (
     <button
       type="button"
@@ -338,12 +351,10 @@ function IrParaAConversa({ comentarios, aoIr }: { comentarios: number; aoIr: () 
       <IconeComentar className="h-[1.125rem] w-[1.125rem] shrink-0 text-tinta-suave" />
       <span className="min-w-0 truncate">
         <span className="text-tinta-suave tabular-nums">
-          {comentarios === 0
-            ? "nenhum comentário"
-            : `${comentarios} ${noPlural(comentarios, "comentário", "comentários")}`}
+          {tp("nComentarios", { n: comentarios })}
         </span>
         <span className="text-tinta-suave"> · </span>
-        <span className="font-semibold text-destaque">{comentarios > 0 ? "ver a conversa" : "comentar"}</span>
+        <span className="font-semibold text-destaque">{comentarios > 0 ? tp("verConversa") : tp("comentar")}</span>
       </span>
     </button>
   );
@@ -356,6 +367,7 @@ function ProximaEstrofe({
   renga: RengaDetalhe;
   aoAcrescentar: (renga: RengaDetalhe) => void;
 }) {
+  const t = useTranslations("RengaPagina");
   const rengaId = renga.id;
   const anterior = renga.estrofes[renga.estrofes.length - 1];
   const ultima = renga.qtd_estrofes + 1 >= renga.limite;
@@ -368,7 +380,7 @@ function ProximaEstrofe({
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
     if (!texto.trim()) {
-      setErro("a estrofe não pode ficar vazia");
+      setErro(t("estrofeVazia"));
       return;
     }
     setEnviando(true);
@@ -378,7 +390,7 @@ function ProximaEstrofe({
       aoAcrescentar(await acrescentarEstrofe(rengaId, texto));
       setTexto("");
     } catch (err) {
-      setErro(mensagemDeFalha(err, "não deu para acrescentar a estrofe"));
+      setErro(mensagemDeFalha(err, t("falhaAcrescentar")));
       // 409: outra pessoa escreveu antes ou a renga fechou; recarrega para mostrar.
       if (err instanceof ErroDaApi && err.status === 409) {
         buscarRenga(rengaId).then(aoAcrescentar).catch(() => undefined);
@@ -391,8 +403,8 @@ function ProximaEstrofe({
   return (
     <form onSubmit={enviar} noValidate className="mt-2 space-y-3">
       <p id={idAjuda} className="text-sm text-tinta-suave">
-        {anterior ? <>É a sua vez: responda à estrofe de {anterior.autor.name}.</> : "É a sua vez."}
-        {ultima && " É a última: com ela, a renga fecha."}
+        {anterior ? t("suaVezDe", { nome: anterior.autor.name }) : t("suaVez")}
+        {ultima && t("ultima")}
       </p>
       <EditorDePoema
         valor={texto}
@@ -409,7 +421,7 @@ function ProximaEstrofe({
         </p>
       )}
       <button type="submit" disabled={enviando} className={botaoPrincipal}>
-        {enviando ? "enviando..." : "Acrescentar estrofe"}
+        {enviando ? t("enviando") : t("acrescentar")}
       </button>
     </form>
   );
@@ -422,6 +434,7 @@ function Convidar({
   rengaId: number;
   aoConvidar: (renga: RengaDetalhe) => void;
 }) {
+  const t = useTranslations("RengaPagina");
   const idCampo = useId();
   const idErro = useId();
   const [texto, setTexto] = useState("");
@@ -438,7 +451,7 @@ function Convidar({
       aoConvidar(await convidarParaRenga(rengaId, usernames));
       setTexto("");
     } catch (err) {
-      setErro(mensagemDeFalha(err, "não deu para convidar"));
+      setErro(mensagemDeFalha(err, t("falhaConvidar")));
     } finally {
       setEnviando(false);
     }
@@ -447,19 +460,19 @@ function Convidar({
   return (
     <form onSubmit={enviar} noValidate className="space-y-2">
       <label htmlFor={idCampo} className="block text-sm">
-        Convidar mais gente
+        {t("convidarMais")}
       </label>
       <div className="flex flex-wrap gap-2">
         <input
           id={idCampo}
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
-          placeholder="@username, @outro"
+          placeholder={t("convidarPlaceholder")}
           aria-describedby={erro ? idErro : undefined}
           className={`${campo} min-h-11 min-w-0 flex-1 basis-40`}
         />
         <button type="submit" disabled={enviando} className={botaoSecundario}>
-          {enviando ? "convidando..." : "Convidar"}
+          {enviando ? t("convidando") : t("convidar")}
         </button>
       </div>
       {erro && (
@@ -479,6 +492,7 @@ function Encerrar({
   rengaId: number;
   aoEncerrar: (renga: RengaDetalhe) => void;
 }) {
+  const t = useTranslations("RengaPagina");
   const [confirmando, setConfirmando] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -489,7 +503,7 @@ function Encerrar({
     try {
       aoEncerrar(await encerrarRenga(rengaId));
     } catch (err) {
-      setErro(mensagemDeFalha(err, "não deu para encerrar a renga"));
+      setErro(mensagemDeFalha(err, t("falhaEncerrar")));
       setEnviando(false);
     }
   }
@@ -498,17 +512,17 @@ function Encerrar({
     <div className="space-y-2">
       {confirmando ? (
         <p className="flex flex-wrap items-center gap-3 text-sm">
-          <span>Encerrar a renga? Ninguém mais poderá escrever.</span>
+          <span>{t("encerrarPergunta")}</span>
           <button type="button" onClick={encerrar} disabled={enviando} className={botaoPrincipal}>
-            {enviando ? "encerrando..." : "Encerrar"}
+            {enviando ? t("encerrando") : t("encerrar")}
           </button>
           <button type="button" onClick={() => setConfirmando(false)} disabled={enviando} className={botaoSecundario}>
-            Cancelar
+            {t("cancelar")}
           </button>
         </p>
       ) : (
         <button type="button" onClick={() => setConfirmando(true)} className={botaoSecundario}>
-          Encerrar a renga
+          {t("encerrarRenga")}
         </button>
       )}
       {erro && <p className="text-sm text-destaque">{erro}</p>}

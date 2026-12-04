@@ -10,6 +10,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import type { Metadata } from "next";
+import { getLocale, getTranslations } from "next-intl/server";
 import { ImageResponse } from "next/og";
 
 import {
@@ -21,7 +22,6 @@ import {
   type CartaoUsuario,
 } from "./api";
 import {
-  DESCRICAO,
   descricaoDoPoema,
   encurtar,
   NOME,
@@ -31,10 +31,9 @@ import {
   temEscritaDaDireita,
   tituloDoPoema,
 } from "./cartao";
-import { noPlural } from "./numeros";
+import { LINGUAS, LOCALE_INTL, type Lingua } from "./lingua";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-const APRESENTACAO = "Para quem lê e escreve poesia: o poema inteiro, a conversa sobre ele e os clássicos no mesmo feed.";
 
 // Os dados do cartão mudam pouco (o poema publicado é imutável): uma hora de cache.
 const REVALIDAR = 3600;
@@ -86,14 +85,33 @@ const textoDe = (cartao: { versos: string[] }) => cartao.versos.join("\n");
 
 // O openGraph e o twitter de uma rota substituem os do layout raiz por inteiro:
 // por isso cada rota repete o nome do site, a língua e o tipo do cartão.
-function metadados(titulo: string, descricao: string, caminho: string, extra?: Metadata["openGraph"]): Metadata {
+const LOCALE_DO_OG: Record<Lingua, string> = { pt: "pt_BR", en: "en_US" };
+
+async function textos() {
+  const locale = await getLocale();
+  const lingua: Lingua = (LINGUAS as readonly string[]).includes(locale) ? (locale as Lingua) : "pt";
+  return {
+    t: await getTranslations("Cartoes"),
+    ts: await getTranslations("Site"),
+    og: LOCALE_DO_OG[lingua],
+    intl: LOCALE_INTL[lingua],
+  };
+}
+
+function metadados(
+  titulo: string,
+  descricao: string,
+  caminho: string,
+  og: string,
+  extra?: Metadata["openGraph"],
+): Metadata {
   return {
     title: titulo,
     description: descricao,
     alternates: { canonical: caminho },
     openGraph: {
       siteName: NOME,
-      locale: "pt_BR",
+      locale: og,
       type: "website",
       url: caminho,
       title: titulo,
@@ -115,9 +133,10 @@ const tituloDoCartao = (poema: CartaoPoema, largura?: number) =>
 export async function metadadosDoPoema(id: string): Promise<Metadata> {
   const caminho = `/poema/${id}`;
   const poema = await cartaoDoPoema(id);
-  if (!poema) return metadados("Poema", DESCRICAO, caminho);
-  const titulo = `${tituloDoCartao(poema)}, de ${nomeComAnos(poema.autor)}`;
-  return metadados(titulo, descricaoDoPoema(textoDe(poema), undefined, SEM_MARCAS), caminho, {
+  const { t, ts, og } = await textos();
+  if (!poema) return metadados(t("poema"), ts("descricao"), caminho, og);
+  const titulo = t("poemaDe", { titulo: tituloDoCartao(poema), autor: nomeComAnos(poema.autor) });
+  return metadados(titulo, descricaoDoPoema(textoDe(poema), undefined, SEM_MARCAS), caminho, og, {
     type: "article",
     authors: [poema.autor.name],
   });
@@ -126,35 +145,41 @@ export async function metadadosDoPoema(id: string): Promise<Metadata> {
 export async function metadadosDoPerfil(username: string): Promise<Metadata> {
   const caminho = `/u/${encodeURIComponent(username)}`;
   const perfil = await cartaoDoUsuario(username);
-  if (!perfil) return metadados(`@${username}`, DESCRICAO, caminho);
+  const { t, ts, og } = await textos();
+  if (!perfil) return metadados(`@${username}`, ts("descricao"), caminho, og);
   const vida = anosDeVida(perfil);
   const descricao =
     perfil.bio.trim() ||
     (perfil.consagrado
-      ? `Poeta consagrado${vida ? ` · ${vida}` : ""} · obra em domínio público`
-      : `Poemas de ${perfil.name} no Verso.`);
-  return metadados(`${perfil.name} (@${perfil.username})`, encurtar(descricao, 200), caminho, {
+      ? t("consagrado", { vida: vida ? ` · ${vida}` : "" })
+      : t("poemasDe", { nome: perfil.name }));
+  return metadados(`${perfil.name} (@${perfil.username})`, encurtar(descricao, 200), caminho, og, {
     type: "profile",
     username: perfil.username,
   });
 }
 
 // "Ana", "Ana e Bia", "Ana, Bia e Caio", "Ana, Bia, Caio e mais 2".
-function listaDeNomes(nomes: string[], maximo = 3): string {
+function listaDeNomes(nomes: string[], t: Awaited<ReturnType<typeof textos>>["t"], maximo = 3): string {
   if (nomes.length <= 1) return nomes[0] ?? "";
-  if (nomes.length > maximo) return `${nomes.slice(0, maximo).join(", ")} e mais ${nomes.length - maximo}`;
-  return `${nomes.slice(0, -1).join(", ")} e ${nomes[nomes.length - 1]}`;
+  if (nomes.length > maximo) return `${nomes.slice(0, maximo).join(", ")}${t("eMais", { n: nomes.length - maximo })}`;
+  return `${nomes.slice(0, -1).join(", ")}${t("e")}${nomes[nomes.length - 1]}`;
 }
 
 export async function metadadosDaRenga(id: string): Promise<Metadata> {
   const caminho = `/rengas/${id}`;
   const renga = await cartaoDaRenga(id);
-  if (!renga) return metadados("Renga", DESCRICAO, caminho);
-  const autores = listaDeNomes(renga.autores.map((a) => a.name));
+  const { t, ts, og } = await textos();
+  if (!renga) return metadados(t("renga"), ts("descricao"), caminho, og);
+  const autores = listaDeNomes(
+    renga.autores.map((a) => a.name),
+    t,
+  );
   return metadados(
-    `${renga.titulo}, renga de ${autores}`,
+    t("rengaDe", { titulo: renga.titulo, autores }),
     descricaoDoPoema(textoDe(renga), undefined, SEM_MARCAS),
     caminho,
+    og,
     { type: "article" },
   );
 }
@@ -162,11 +187,16 @@ export async function metadadosDaRenga(id: string): Promise<Metadata> {
 export async function metadadosDaAntologia(id: string): Promise<Metadata> {
   const caminho = `/antologias/${id}`;
   const antologia = await cartaoDaAntologia(id);
-  if (!antologia) return metadados("Antologia", DESCRICAO, caminho);
+  const { t, ts, og } = await textos();
+  if (!antologia) return metadados(t("antologia"), ts("descricao"), caminho, og);
   const descricao =
-    antologia.descricao?.trim() ||
-    `${antologia.qtd} ${noPlural(antologia.qtd, "poema reunido", "poemas reunidos")} por ${antologia.dono.name}.`;
-  return metadados(`${antologia.nome}, antologia de ${antologia.dono.name}`, encurtar(descricao, 200), caminho);
+    antologia.descricao?.trim() || t("reunidos", { n: antologia.qtd, nome: antologia.dono.name });
+  return metadados(
+    t("antologiaDe", { nome: antologia.nome, dono: antologia.dono.name }),
+    encurtar(descricao, 200),
+    caminho,
+    og,
+  );
 }
 
 // ---- Imagem
@@ -322,7 +352,8 @@ function Versos({ versos, maximo }: { versos: string[]; maximo: number }) {
   );
 }
 
-export function imagemPadrao(): Promise<ImageResponse> {
+export async function imagemPadrao(): Promise<ImageResponse> {
+  const { t } = await textos();
   return desenhar(
     <div
       style={{
@@ -347,7 +378,7 @@ export function imagemPadrao(): Promise<ImageResponse> {
           marginTop: 36,
         }}
       >
-        {APRESENTACAO}
+        {t("apresentacao")}
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 18, marginTop: 56 }}>
         <div style={{ width: 56, height: 4, backgroundColor: DESTAQUE }} />
@@ -377,15 +408,16 @@ export async function imagemDoPoema(id: string): Promise<ImageResponse> {
 
 // Poema em árabe, persa ou hebraico (ver temEscritaDaDireita): o título no que
 // tiver de legível, a língua do original e o autor, sem os versos.
-function imagemDaEscritaDaDireita(poema: CartaoPoema): Promise<ImageResponse> {
+async function imagemDaEscritaDaDireita(poema: CartaoPoema): Promise<ImageResponse> {
+  const { t, intl } = await textos();
   const titulo = encurtar(semEscritaDaDireita(poema.titulo ?? ""), LARGURA_DO_TITULO);
-  const lingua = poema.idioma ? new Intl.DisplayNames(["pt-BR"], { type: "language" }).of(poema.idioma) : null;
+  const lingua = poema.idioma ? new Intl.DisplayNames([intl], { type: "language" }).of(poema.idioma) : null;
   return desenhar(
     <Folha assinatura={<Autor usuario={poema.autor} />}>
       <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", flexGrow: 1 }}>
         <Titulo tamanho={titulo ? 50 : 64}>{titulo || poema.autor.name}</Titulo>
         <div style={{ fontFamily: SANS, fontWeight: 500, fontSize: 32, color: TINTA_SUAVE }}>
-          {lingua ? `Um poema em ${lingua}, no original.` : "Um poema no original."}
+          {lingua ? t("umPoemaEm", { lingua }) : t("umPoema")}
         </div>
       </div>
     </Folha>,
@@ -416,19 +448,19 @@ function iniciais(nome: string): string {
   return (partes[0][0] + (partes.length > 1 ? partes[partes.length - 1][0] : "")).toUpperCase();
 }
 
-const contagem = (n: number, um: string, varios: string) => `${n.toLocaleString("pt-BR")} ${noPlural(n, um, varios)}`;
 
 // Perfil: avatar, nome, @, a linha de consagrado, a bio e quantos poemas. Sem a
 // API, o @ da URL no lugar do nome.
 export async function imagemDoPerfil(username: string): Promise<ImageResponse> {
   const perfil = await cartaoDoUsuario(username);
+  const { t } = await textos();
   if (!perfil) {
     return desenhar(
       <Folha assinatura={<span style={{ color: TINTA_SUAVE }}>{new URL(SITE).host}</span>}>
         <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", flexGrow: 1 }}>
           <Titulo tamanho={72}>{`@${encurtar(username, 30)}`}</Titulo>
           <div style={{ fontFamily: SANS, fontWeight: 500, fontSize: 34, color: TINTA_SUAVE }}>
-            poemas no Verso
+            {t("poemasNoVerso")}
           </div>
         </div>
       </Folha>,
@@ -441,7 +473,7 @@ export async function imagemDoPerfil(username: string): Promise<ImageResponse> {
     <Folha
       assinatura={
         <span style={{ color: TINTA_SUAVE }}>
-          {contagem(perfil.poemas, "poema", "poemas")}
+          {t("nPoemas", { n: perfil.poemas })}
         </span>
       }
     >
@@ -482,7 +514,7 @@ export async function imagemDoPerfil(username: string): Promise<ImageResponse> {
       </div>
       {perfil.consagrado && (
         <div style={{ fontFamily: SANS, fontWeight: 500, fontSize: 28, color: DESTAQUE, marginTop: 34 }}>
-          {`Poeta consagrado${vida ? ` · ${vida}` : ""} · obra em domínio público`}
+          {t("consagrado", { vida: vida ? ` · ${vida}` : "" })}
         </div>
       )}
       {bio && (
@@ -507,12 +539,16 @@ export async function imagemDaRenga(id: string): Promise<ImageResponse> {
   const renga = await cartaoDaRenga(id);
   if (!renga) return imagemPadrao();
   const { versos } = primeirosVersos(textoDe(renga), 7, undefined, SEM_MARCAS);
-  const autores = listaDeNomes(renga.autores.map((a) => a.name));
+  const { t } = await textos();
+  const autores = listaDeNomes(
+    renga.autores.map((a) => a.name),
+    t,
+  );
   return desenhar(
     <Folha
       assinatura={
         <span>
-          <span style={{ color: TINTA_SUAVE, marginRight: 10 }}>renga de</span>
+          <span style={{ color: TINTA_SUAVE, marginRight: 10 }}>{t("rengaDeAssinatura")}</span>
           {autores}
         </span>
       }
@@ -527,6 +563,7 @@ export async function imagemDaRenga(id: string): Promise<ImageResponse> {
 export async function imagemDaAntologia(id: string): Promise<ImageResponse> {
   const antologia = await cartaoDaAntologia(id);
   if (!antologia) return imagemPadrao();
+  const { t } = await textos();
   const poemas = antologia.poemas
     .map((p) => ({
       titulo: semEscritaDaDireita(tituloDoPoema({ titulo: p.titulo, texto: p.primeiro_verso }, 44, SEM_MARCAS)),
@@ -538,7 +575,7 @@ export async function imagemDaAntologia(id: string): Promise<ImageResponse> {
       assinatura={
         <span>
           <span style={{ color: TINTA_SUAVE, marginRight: 10 }}>reunida por</span>
-          {`${antologia.dono.name} · ${contagem(antologia.qtd, "poema", "poemas")}`}
+          {`${antologia.dono.name} · ${t("nPoemas", { n: antologia.qtd })}`}
         </span>
       }
     >

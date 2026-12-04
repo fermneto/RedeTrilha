@@ -1,6 +1,7 @@
 "use client";
 // Client component: as ações (curtir, repostar) têm estado otimista.
 
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 
@@ -32,7 +33,6 @@ import {
   type Traducao,
   type User,
 } from "@/lib/api";
-import { noPlural } from "@/lib/numeros";
 import { nomeDaForma } from "@/lib/vocabulario";
 import {
   alternarTraducao,
@@ -82,6 +82,7 @@ export function PoemaCard({
   folha = false,
 }: Props) {
   // Repost puro (texto vazio) fora do feed: mostra o original com o aviso de quem repostou.
+  const t = useTranslations("Poema");
   const repostPuro = post.repost_de !== null && post.texto === "";
   const poema = repostPuro && post.repost_de ? post.repost_de : post;
   const reposters = repostPuro ? [post.autor] : (post.repostado_por ?? []);
@@ -96,7 +97,7 @@ export function PoemaCard({
           <RotuloDeAtividade
             icone={<IconeRepostar className="h-4 w-4" />}
             usuarios={reposters}
-            antes="repostado por "
+            antes={t("repostadoPor")}
             solto
           />
         )}
@@ -135,7 +136,7 @@ export function PoemaCard({
         <RotuloDeAtividade
           icone={<IconeRepostar className="h-4 w-4" />}
           usuarios={reposters}
-          antes="repostado por "
+          antes={t("repostadoPor")}
         />
       )}
       {!aninhado && <ComentadoPor post={post} />}
@@ -179,13 +180,14 @@ function Citado({ poema, inteiro }: { poema: Post; inteiro: boolean }) {
   if (poema.repost_de) return <PoemaCard post={poema.repost_de} aninhado inteiro={inteiro} />;
   if (poema.renga_citada) return <RengaCard renga={poema.renga_citada} aninhado />;
   const renga = Boolean(poema.renga_citada_id);
+  return <Indisponivel renga={renga} indisponivel={Boolean(poema.repost_indisponivel)} />;
+}
+
+function Indisponivel({ renga, indisponivel }: { renga: boolean; indisponivel: boolean }) {
+  const t = useTranslations("Poema");
   return (
     <p className="rounded-2xl border border-dashed border-borda p-4 text-sm text-tinta-suave italic">
-      {poema.repost_indisponivel
-        ? renga
-          ? "renga indisponível"
-          : "poema indisponível"
-        : "poema removido pelo autor"}
+      {indisponivel ? (renga ? t("rengaIndisponivel") : t("poemaIndisponivel")) : t("removidoPeloAutor")}
     </p>
   );
 }
@@ -195,10 +197,11 @@ function Citado({ poema, inteiro }: { poema: Post; inteiro: boolean }) {
 // até ela. Na página dupla tudo isso já está à vista na página da direita.
 function ResumoDaConversa({ poema }: { poema: Post }) {
   const { duplo, mostrar } = useFolhas();
+  const t = useTranslations("Poema");
   if (duplo) return null;
   // Numa linha só, mesmo em 390 px: as curtidas já estão na fileira de ações acima.
   const n = poema.comentarios;
-  const comentarios = n === 0 ? "nenhum comentário" : `${n} ${noPlural(n, "comentário", "comentários")}`;
+  const comentarios = t("nComentarios", { n });
   return (
     <>
       <div className="mt-6">
@@ -213,7 +216,7 @@ function ResumoDaConversa({ poema }: { poema: Post }) {
         <span className="min-w-0 truncate">
           <span className="text-tinta-suave tabular-nums">{comentarios}</span>
           <span className="text-tinta-suave"> · </span>
-          <span className="font-semibold text-destaque">{poema.comentarios > 0 ? "ver a conversa" : "comentar"}</span>
+          <span className="font-semibold text-destaque">{poema.comentarios > 0 ? t("verConversa") : t("comentar")}</span>
         </span>
       </button>
     </>
@@ -259,6 +262,7 @@ function TextoDoPoema({
 }) {
   // A língua do navegador só existe no cliente: lida depois de montar, para o HTML
   // do servidor e o da hidratação baterem.
+  const t = useTranslations("Poema");
   const [destino, setDestino] = useState<string | null>(null);
   const [estado, setEstado] = useState<EstadoDaTraducao<Traducao>>(SEM_TRADUCAO);
   // Só anuncia depois de um clique: o leitor de tela não ouve nada ao carregar a página.
@@ -275,19 +279,19 @@ function TextoDoPoema({
     setEstado(proximo);
     if (!buscar) {
       if (proximo.mostrando) aoTraduzir?.();
-      setAviso(proximo.mostrando ? `mostrando a tradução do ${lingua}, feita por IA` : "mostrando o original");
+      setAviso(proximo.mostrando ? t("mostrandoTraducao", { lingua }) : t("mostrandoOriginal"));
       return;
     }
     try {
       const traducao = await traduzirPoema(poema.id, destino as string);
       setEstado((atual) => traducaoChegou(atual, traducao));
       aoTraduzir?.();
-      setAviso(`mostrando a tradução do ${lingua}, feita por IA`);
+      setAviso(t("mostrandoTraducao", { lingua }));
     } catch (e) {
       let erro: string;
-      if (e instanceof ErroDaApi && e.status === 503) erro = "tradução indisponível agora";
-      else if (e instanceof ErroDaApi && e.status === 429) erro = "limite de traduções atingido, tente mais tarde";
-      else erro = mensagemDeFalha(e, "não deu para traduzir");
+      if (e instanceof ErroDaApi && e.status === 503) erro = t("traducaoIndisponivel");
+      else if (e instanceof ErroDaApi && e.status === 429) erro = t("limiteTraducoes");
+      else erro = mensagemDeFalha(e, t("falhaTraduzir"));
       setEstado((atual) => traducaoFalhou(atual, erro));
       setAviso(erro);
     }
@@ -341,7 +345,7 @@ function TextoDoPoema({
           <p className="flex flex-wrap items-center gap-x-2 text-[0.8125rem] text-tinta-suave">
             {exibido.traduzido && (
               <>
-                <span>Traduzido do {lingua} por IA</span>
+                <span>{t("traduzidoDo", { lingua })}</span>
                 <span aria-hidden="true">·</span>
               </>
             )}
@@ -351,7 +355,7 @@ function TextoDoPoema({
               // aria-disabled, não disabled: o botão desabilitado perde o foco, e o foco
               // tem de continuar nele quando a tradução chega. O clique é ignorado ao carregar.
               aria-disabled={estado.carregando}
-              aria-label={exibido.traduzido ? undefined : `${rotuloDoBotao(estado).replace("…", "")} do ${lingua}`}
+              aria-label={exibido.traduzido ? undefined : t("botaoDo", { rotulo: rotuloDoBotao(estado).replace("…", ""), lingua })}
               className={`${link} ${exibido.traduzido ? "" : "-ml-3 gap-1 pr-2"} aria-disabled:cursor-wait aria-disabled:opacity-60`}
             >
               {!exibido.traduzido && (
@@ -364,7 +368,7 @@ function TextoDoPoema({
           </p>
           {exibido.traduzido && corpo && (
             <p className="text-xs text-tinta-suave">
-              Para comentar ou citar versos, ou ver as críticas de cada verso, volte ao original.
+              {t("volteAoOriginal")}
             </p>
           )}
           {estado.erro && <p className="text-xs text-destaque">{estado.erro}</p>}
@@ -404,6 +408,7 @@ function Corpo({
   const mostrados = cortar ? versos.slice(0, visiveis) : versos;
   const elemento = useRef<HTMLParagraphElement>(null);
   const { selecao, limpar, barra } = useVersosSelecionados(elemento, texto, criticavel);
+  const t = useTranslations("Poema");
 
   return (
     <>
@@ -432,7 +437,7 @@ function Corpo({
           href={`/poema/${id}`}
           className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-destaque hover:underline"
         >
-          ler poema inteiro
+          {t("lerInteiro")}
         </Link>
       )}
     </>
@@ -455,6 +460,7 @@ function RotuloDeAtividade({
   // Na folha não há a coluna do avatar: o ícone fica junto do texto.
   solto?: boolean;
 }) {
+  const t = useTranslations("Poema");
   const [a, b] = usuarios;
   const resto = usuarios.length - 2;
   return (
@@ -465,9 +471,9 @@ function RotuloDeAtividade({
       <span className="min-w-0">
         {antes}
         <NomeLink usuario={a} />
-        {b && (resto > 0 ? ", " : " e ")}
+        {b && (resto > 0 ? ", " : t("e"))}
         {b && <NomeLink usuario={b} />}
-        {resto > 0 && ` e mais ${resto}`}
+        {resto > 0 && t("eMais", { n: resto })}
         {depois}
       </span>
     </p>
@@ -516,6 +522,7 @@ function Autor({ autor, criadoEm, comAvatar }: { autor: User; criadoEm: string; 
 
 // `solto`: na folha, sem a margem de cima (a página já separa a ficha do poema).
 export function Detalhes({ poema, solto = false }: { poema: Post; solto?: boolean }) {
+  const t = useTranslations("Poema");
   const origem = [poema.obra, poema.ano].filter(Boolean).join(", ");
   if (!poema.forma && !origem && !poema.fonte && poema.tags.length === 0) return null;
   return (
@@ -526,7 +533,7 @@ export function Detalhes({ poema, solto = false }: { poema: Post; solto?: boolea
           {origem && <span>{origem}</span>}
           {poema.fonte && (
             <a href={poema.fonte} target="_blank" rel="noreferrer" className="underline">
-              fonte
+              {t("fonte")}
             </a>
           )}
         </p>

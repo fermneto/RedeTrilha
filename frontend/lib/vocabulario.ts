@@ -21,11 +21,28 @@ export const ROTULOS_DAS_FORMAS = {
 
 export type Forma = keyof typeof ROTULOS_DAS_FORMAS;
 
+// Os mesmos rótulos na interface em inglês (backend/app/i18n.py tem a mesma lista).
+export const ROTULOS_DAS_FORMAS_EN: Record<Forma, string> = {
+  soneto: "sonnet",
+  haicai: "haiku",
+  trova: "trova",
+  quadra: "quatrain",
+  cordel: "cordel",
+  verso_livre: "free verse",
+  prosa_poetica: "prose poetry",
+  outro: "other",
+};
+
+// A língua da interface (o <html lang>; ver lib/lingua.ts), lida aqui sem importar
+// nada para os testes transpilarem o arquivo sozinho.
+const emIngles = () => typeof document !== "undefined" && document.documentElement.lang.startsWith("en");
+
 export const FORMAS = Object.keys(ROTULOS_DAS_FORMAS) as Forma[];
 
 // Forma fora da lista (não deveria vir do backend) fica só com "_" virando espaço.
 export function nomeDaForma(forma: string): string {
-  return ROTULOS_DAS_FORMAS[forma as Forma] ?? forma.replace(/_/g, " ");
+  const rotulos: Record<string, string> = emIngles() ? ROTULOS_DAS_FORMAS_EN : ROTULOS_DAS_FORMAS;
+  return rotulos[forma] ?? forma.replace(/_/g, " ");
 }
 
 // Os limites com os nomes da API. A senha conta bytes (UTF-8), não caracteres.

@@ -1,6 +1,7 @@
 // Fetch tipado, único ponto de contato com o backend.
 // Envia o token da auth em Authorization: Bearer (guia 01, Parte 2).
 
+import { LOCALE_INTL, linguaDaPagina } from "./lingua";
 import { FORMAS, type Limites } from "./vocabulario";
 
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -45,7 +46,9 @@ export async function limparToken(): Promise<void> {
 }
 
 function headers(): HeadersInit {
-  const h: Record<string, string> = { "Content-Type": "application/json" };
+  // A língua da interface vai junto: o backend devolve as mensagens de erro nela
+  // (backend/app/i18n.py).
+  const h: Record<string, string> = { "Content-Type": "application/json", "Accept-Language": linguaDaPagina() };
   const token = typeof window !== "undefined" ? localStorage.getItem(CHAVE_TOKEN) : null;
   if (token) h["Authorization"] = `Bearer ${token}`;
   return h;
@@ -84,21 +87,15 @@ export function ehIdValido(id: number): boolean {
 
 type ErroDoPydantic = { msg?: unknown; loc?: unknown };
 
-// O `msg` já vem em português (backend/app/erros.py).
+// O `msg` já vem na língua da interface (backend/app/erros.py e app/i18n.py).
 function textoDoErro(e: ErroDoPydantic): string | null {
   return typeof e?.msg === "string" ? e.msg : null;
 }
 
 // Nome amigável do campo na mensagem geral; campo desconhecido fica como veio.
-const ROTULOS_DOS_CAMPOS: Record<string, string> = {
-  username: "username",
-  name: "nome",
-  password: "senha",
-  bio: "bio",
-  avatar_url: "avatar",
-  texto: "texto",
-  titulo: "título",
-  descricao: "descrição",
+const ROTULOS_DOS_CAMPOS: Record<"pt" | "en", Record<string, string>> = {
+  pt: { username: "username", name: "nome", password: "senha", bio: "bio", avatar_url: "avatar", texto: "texto", titulo: "título", descricao: "descrição" },
+  en: { username: "username", name: "name", password: "password", bio: "bio", avatar_url: "avatar", texto: "text", titulo: "title", descricao: "description" },
 };
 
 // "senha: campo obrigatório", com o último elemento do `loc` (o campo do corpo).
@@ -108,7 +105,7 @@ function textoComCampo(e: ErroDoPydantic): string | null {
   const loc = Array.isArray(e?.loc) ? e.loc : [];
   const campo = loc.length > 1 ? loc[loc.length - 1] : null;
   if (typeof campo !== "string") return texto;
-  return `${ROTULOS_DOS_CAMPOS[campo] ?? campo}: ${texto}`;
+  return `${ROTULOS_DOS_CAMPOS[linguaDaPagina()][campo] ?? campo}: ${texto}`;
 }
 
 // O `detail` do FastAPI: texto (HTTPException) ou, no 422, uma lista de erros
@@ -255,18 +252,22 @@ function lerData(iso: string): Date {
   return new Date(/(Z|[+-]\d{2}:?\d{2})$/.test(iso) ? iso : `${iso}Z`);
 }
 
+// A língua da interface (o <html lang>), no formato do Intl: "pt-BR" ou "en-US".
+const intl = () => LOCALE_INTL[linguaDaPagina()];
+const emIngles = () => linguaDaPagina() === "en";
+
 export function formatarData(iso: string): string {
-  return lerData(iso).toLocaleDateString("pt-BR");
+  return lerData(iso).toLocaleDateString(intl());
 }
 
 // Na página da publicação, por extenso: "26 de nov. de 2026", e com a hora,
 // "26 de nov. de 2026, 14:32" (no fuso de quem lê).
 export function formatarDataPorExtenso(iso: string): string {
-  return lerData(iso).toLocaleDateString("pt-BR", { dateStyle: "medium" });
+  return lerData(iso).toLocaleDateString(intl(), { dateStyle: "medium" });
 }
 
 export function formatarDataEHora(iso: string): string {
-  return lerData(iso).toLocaleString("pt-BR", { dateStyle: "medium", timeStyle: "short" });
+  return lerData(iso).toLocaleString(intl(), { dateStyle: "medium", timeStyle: "short" });
 }
 
 export type Post = {
@@ -561,8 +562,11 @@ export function rotuloDoComentario(
   const por = post.comentado_por ?? [];
   if (!post.subiu_por || por.length === 0) return null;
   const plural = por.length > 1;
-  const verbo =
-    post.subiu_por === "critica"
+  const verbo = emIngles()
+    ? post.subiu_por === "critica"
+      ? "critiqued lines"
+      : "commented"
+    : post.subiu_por === "critica"
       ? plural ? "criticaram os versos" : "criticou os versos"
       : plural ? "comentaram" : "comentou";
   return { resto: Math.max(0, por.length - 2), verbo };
@@ -645,13 +649,13 @@ export type Perfil = User & {
 export function anosDeVida(user: Pick<User, "consagrado" | "nascimento" | "morte">): string | null {
   const { nascimento, morte } = user;
   if (!user.consagrado || morte === null) return null;
-  if (nascimento === null) return `m. ${ano(morte)}`;
-  if (nascimento < 0 && morte < 0) return `${-nascimento}–${-morte} a.C.`;
+  if (nascimento === null) return emIngles() ? `d. ${ano(morte)}` : `m. ${ano(morte)}`;
+  if (nascimento < 0 && morte < 0) return `${-nascimento}–${-morte} ${emIngles() ? "BC" : "a.C."}`;
   return `${ano(nascimento)}–${ano(morte)}`;
 }
 
 function ano(valor: number): string {
-  return valor < 0 ? `${-valor} a.C.` : String(valor);
+  return valor < 0 ? `${-valor} ${emIngles() ? "BC" : "a.C."}` : String(valor);
 }
 
 // Só os campos enviados mudam.
@@ -869,7 +873,7 @@ export function zerarDicas(): Promise<DicasVistas> {
 // Nome do país em português ("PT" → "Portugal"); o próprio código se o navegador não souber.
 export function nomeDoPais(codigo: string): string {
   try {
-    return new Intl.DisplayNames(["pt-BR"], { type: "region" }).of(codigo) ?? codigo;
+    return new Intl.DisplayNames([intl()], { type: "region" }).of(codigo) ?? codigo;
   } catch {
     return codigo;
   }
@@ -918,7 +922,9 @@ function comLinguaDoNavegador(params: URLSearchParams): void {
 // Nome da língua em português ("en" → "inglês"); o próprio código se o navegador não souber.
 export function nomeDoIdioma(codigo: string): string {
   try {
-    return new Intl.DisplayNames(["pt-BR"], { type: "language" }).of(codigo)?.toLowerCase() ?? codigo;
+    const nome = new Intl.DisplayNames([intl()], { type: "language" }).of(codigo) ?? codigo;
+    // Em português o nome da língua vai em minúscula ("inglês"); em inglês, não ("English").
+    return emIngles() ? nome : nome.toLowerCase();
   } catch {
     return codigo;
   }
@@ -1424,6 +1430,7 @@ export function numeroDoVerso(texto: string, linha: number): number {
 // "verso 5" ou "versos 5–8", nos números que o leitor vê (a seleção é de linhas).
 export function referenciaDosVersos(texto: string, selecao: SelecaoDeVersos): string {
   const { inicio, fim } = versosExibidos(texto, selecao) ?? selecao;
+  if (emIngles()) return inicio === fim ? `line ${inicio}` : `lines ${inicio}–${fim}`;
   return inicio === fim ? `verso ${inicio}` : `versos ${inicio}–${fim}`;
 }
 
@@ -1611,10 +1618,10 @@ export function quandoEditado(iso: string, agora: Date = new Date()): string {
   const data = lerData(iso);
   const dia = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const dias = Math.round((dia(agora) - dia(data)) / 86_400_000);
-  const hora = data.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-  if (dias === 0) return `hoje, ${hora}`;
-  if (dias === 1) return `ontem, ${hora}`;
-  return data.toLocaleDateString("pt-BR");
+  const hora = data.toLocaleTimeString(intl(), { hour: "2-digit", minute: "2-digit" });
+  if (dias === 0) return emIngles() ? `today, ${hora}` : `hoje, ${hora}`;
+  if (dias === 1) return emIngles() ? `yesterday, ${hora}` : `ontem, ${hora}`;
+  return data.toLocaleDateString(intl());
 }
 
 // O começo do rascunho na lista: os primeiros `quantos` versos, sem as linhas em
@@ -1747,6 +1754,17 @@ export function bloquear(username: string, bloqueado: boolean): Promise<void> {
 export function previaDaMensagem(mensagem: Mensagem | null, euId: number | null): string {
   if (!mensagem) return "";
   const linha = mensagem.texto.split("\n").find((l) => l.trim()) ?? "";
+  if (emIngles()) {
+    const poemaEn = mensagem.post
+      ? `poem${mensagem.post.titulo ? `: ${mensagem.post.titulo}` : ` by @${mensagem.post.autor.username}`}`
+      : mensagem.renga
+        ? `renga: ${mensagem.renga.titulo}`
+        : mensagem.post_removido
+          ? "poem removed by the author"
+          : "";
+    const corpoEn = linha.trim() || poemaEn;
+    return mensagem.autor_id === euId ? `You: ${corpoEn}` : corpoEn;
+  }
   const poema = mensagem.post
     ? `poema${mensagem.post.titulo ? `: ${mensagem.post.titulo}` : ` de @${mensagem.post.autor.username}`}`
     : mensagem.renga
@@ -1936,15 +1954,17 @@ export function marcarAvisosLidos(ate?: number): Promise<void> {
 // "Ana", "Ana e Bia", "Ana e mais 3": quem fez, na frase do aviso.
 export function quemNoAviso(aviso: Aviso): string {
   const [primeiro, segundo] = aviso.atores.map((u) => u.name);
-  if (!primeiro) return "Alguém";
+  const en = emIngles();
+  if (!primeiro) return en ? "Someone" : "Alguém";
   const resto = aviso.total_atores - 1;
   if (resto <= 0) return primeiro;
-  if (resto === 1 && segundo) return `${primeiro} e ${segundo}`;
-  return `${primeiro} e mais ${resto}`;
+  if (resto === 1 && segundo) return en ? `${primeiro} and ${segundo}` : `${primeiro} e ${segundo}`;
+  return en ? `${primeiro} and ${resto} others` : `${primeiro} e mais ${resto}`;
 }
 
 // O que aconteceu, depois de quem: "curtiu seu poema", "criticou os versos 5–8 da renga".
 export function acaoDoAviso(aviso: Aviso): string {
+  if (emIngles()) return acaoDoAvisoEmIngles(aviso);
   const varios = aviso.total_atores > 1;
   const versos =
     aviso.verso_inicio === null
@@ -1977,6 +1997,37 @@ export function acaoDoAviso(aviso: Aviso): string {
   }
 }
 
+// Em inglês o verbo não muda com o número ("Ana liked", "Ana and Bia liked").
+function acaoDoAvisoEmIngles(aviso: Aviso): string {
+  const versos =
+    aviso.verso_inicio === null
+      ? ""
+      : aviso.verso_inicio === aviso.verso_fim
+        ? `line ${aviso.verso_inicio}`
+        : `lines ${aviso.verso_inicio}–${aviso.verso_fim}`;
+  const naRenga = aviso.renga_id !== null;
+  switch (aviso.tipo) {
+    case "curtida":
+      return naRenga ? "liked the renga" : "liked your poem";
+    case "repost":
+      return naRenga ? "reposted the renga" : "reposted your poem";
+    case "seguidor":
+      return "started following you";
+    case "citacao":
+      return naRenga ? "quoted the renga" : "quoted your poem";
+    case "comentario":
+      return naRenga ? "commented on the renga" : "commented on your poem";
+    case "critica":
+      return naRenga ? `critiqued ${versos} of the renga` : `critiqued ${versos} of your poem`;
+    case "resposta":
+      return "replied to your comment";
+    case "estrofe":
+      return "wrote a stanza in the renga";
+    case "convite":
+      return "invited you to a renga";
+  }
+}
+
 // Para onde a linha leva: o poema (com ?versos= na crítica), a renga ou o perfil.
 // Os versos do aviso já vêm nos números que o leitor vê (schemas/aviso.py).
 // A citação leva ao poema de quem citou, também a de uma renga.
@@ -1993,7 +2044,7 @@ export function linkDoAviso(aviso: Aviso): string {
 // "agora", "5 min", "3 h", "2 d" e, passada uma semana, a data.
 export function tempoRelativo(iso: string, agora: Date = new Date()): string {
   const segundos = Math.max(0, (agora.getTime() - lerData(iso).getTime()) / 1000);
-  if (segundos < 60) return "agora";
+  if (segundos < 60) return emIngles() ? "now" : "agora";
   if (segundos < 3600) return `${Math.floor(segundos / 60)} min`;
   if (segundos < 86_400) return `${Math.floor(segundos / 3600)} h`;
   if (segundos < 7 * 86_400) return `${Math.floor(segundos / 86_400)} d`;

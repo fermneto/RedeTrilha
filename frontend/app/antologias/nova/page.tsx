@@ -3,6 +3,7 @@
 // descrição e o switch Pública/Privada, e daí para a antologia recém-criada.
 // Cancelar volta para onde a pessoa estava (ou para o início, se abriu direto).
 
+import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 
 import { AntologiaFormulario } from "@/components/AntologiaFormulario";
@@ -13,20 +14,20 @@ import { criarAntologia } from "@/lib/api";
 
 export default function NovaAntologiaPage() {
   const router = useRouter();
+  const t = useTranslations("Escrever");
 
   useLoginObrigatorio();
 
   return (
     <div>
-      <CabecalhoPagina titulo="Escrever" voltar />
+      <CabecalhoPagina titulo={t("escrever")} voltar />
       <FormatoDeEscrita atual="antologia" />
       <div className="px-4 py-5">
         <p className="mb-5 text-sm text-tinta-suave">
-          Reúna os poemas que você ama, como &ldquo;Poemas de chuva&rdquo; ou &ldquo;Para ler no ônibus&rdquo;. Depois,
-          o &ldquo;adicionar à antologia&rdquo; de cada poema a enche.
+          {t("antologiaIntro")}
         </p>
         <AntologiaFormulario
-          textoDoBotao="Criar antologia"
+          textoDoBotao={t("criarAntologia")}
           aoEnviar={async (dados) => {
             const nova = await criarAntologia(dados);
             router.push(`/antologias/${nova.id}`);

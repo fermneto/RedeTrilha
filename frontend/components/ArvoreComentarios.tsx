@@ -12,6 +12,7 @@
 // `campoNoPe` (a página da conversa no livro), o campo de comentar fica preso no
 // pé da página, sempre à vista; sem ele, no alto, antes dos comentários.
 
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
@@ -39,7 +40,6 @@ import {
   type SelecaoDeVersos,
   type User,
 } from "@/lib/api";
-import { noPlural } from "@/lib/numeros";
 
 // Id do campo de comentário no poema: "comentar estes versos" leva o foco até ele.
 export const ID_DO_CAMPO_DE_COMENTARIO = "comentar-poema";
@@ -85,6 +85,7 @@ export function ArvoreComentarios({
   campoNoPe = false,
   total,
 }: Props) {
+  const t = useTranslations("Comentarios");
   const [raizes, setRaizes] = useState<Comentario[]>([]);
   // Comentários que o usuário acabou de publicar: no topo, mais novo primeiro,
   // com destaque. Ao recarregar a página, voltam à ordem cronológica.
@@ -105,7 +106,7 @@ export function ArvoreComentarios({
         setCursor(pagina.proximo_cursor);
         setErro(null);
       } catch (e) {
-        setErro(mensagemDeFalha(e, "não deu para carregar os comentários"));
+        setErro(mensagemDeFalha(e, t("falhaCarregar")));
       } finally {
         setCarregando(false);
       }
@@ -143,7 +144,7 @@ export function ArvoreComentarios({
   return (
     <section id="comentarios" className={campoNoPe ? "flex flex-1 flex-col" : "space-y-4"}>
       <h2 className="flex items-baseline gap-2 text-base">
-        Comentários
+        {t("titulo")}
         {total !== undefined && total > 0 && (
           <span className="text-sm font-normal text-tinta-suave tabular-nums">{total}</span>
         )}
@@ -152,10 +153,10 @@ export function ArvoreComentarios({
       <div className={campoNoPe ? "mt-5 flex-1 space-y-4" : "space-y-4"}>
         {verso !== null && (
           <p className="flex flex-wrap items-center gap-x-2 text-sm text-tinta-suave">
-            <span>Comentários sobre o verso {numeroDoVerso(textoDoPoema, verso)}</span>
+            <span>{t("sobreOVerso", { n: numeroDoVerso(textoDoPoema, verso) })}</span>
             <span aria-hidden="true">·</span>
             <button type="button" onClick={aoLimparFiltro} className="cursor-pointer underline hover:text-tinta">
-              ver todos os comentários
+              {t("verTodos")}
             </button>
           </p>
         )}
@@ -164,7 +165,7 @@ export function ArvoreComentarios({
           <EsqueletoDeComentarios />
         ) : visiveis.length === 0 && !erro ? (
           <p className="py-6 text-sm text-tinta-suave">
-            Ninguém comentou ainda. Diga o que este poema fez com você, ou selecione versos para comentar um trecho.
+            {t("ninguem")}
           </p>
         ) : (
           <ListaComentarios
@@ -188,7 +189,7 @@ export function ArvoreComentarios({
             disabled={carregando}
             className="min-h-11 cursor-pointer text-sm font-semibold text-destaque hover:underline disabled:opacity-50"
           >
-            {carregando ? "carregando..." : "carregar mais comentários"}
+            {carregando ? t("carregando") : t("carregarMais")}
           </button>
         )}
       </div>
@@ -242,6 +243,7 @@ function ItemComentario({
   aoMudar,
   aoSumir,
 }: Omit<PropsLista, "comentarios" | "destacados"> & { comentario: Comentario; novo: boolean }) {
+  const t = useTranslations("Comentarios");
   const [removido, setRemovido] = useState(comentario.removido);
   const [respostas, setRespostas] = useState(comentario.respostas);
   const [total, setTotal] = useState(comentario.total_respostas);
@@ -263,7 +265,7 @@ function ItemComentario({
       setCursor(pagina.proximo_cursor);
       setErro(null);
     } catch (e) {
-      setErro(mensagemDeFalha(e, "não deu para carregar as respostas"));
+      setErro(mensagemDeFalha(e, t("falhaRespostas")));
     } finally {
       setOcupado(false);
     }
@@ -284,7 +286,7 @@ function ItemComentario({
       }
       aoMudar();
     } catch (e) {
-      setErro(mensagemDeFalha(e, "não deu para apagar"));
+      setErro(mensagemDeFalha(e, t("falhaApagar")));
     } finally {
       setOcupado(false);
     }
@@ -317,18 +319,18 @@ function ItemComentario({
         <div className="min-w-0 flex-1">
           {nivel > NIVEL_MAXIMO_DE_RECUO && autorDoPai !== undefined && (
             <p className="mb-0.5 text-xs text-tinta-suave">
-              respondendo a{" "}
+              {t("respondendoA")}{" "}
               {autorDoPai ? (
                 <Link href={`/u/${autorDoPai.username}`} className="hover:underline">
                   @{autorDoPai.username}
                 </Link>
               ) : (
-                "um comentário removido"
+                t("comentarioRemovidoPai")
               )}
             </p>
           )}
           {removido || !autor ? (
-            <p className="pt-1.5 text-sm text-tinta-suave italic">comentário removido</p>
+            <p className="pt-1.5 text-sm text-tinta-suave italic">{t("removido")}</p>
           ) : (
             <>
               <p className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 text-[0.8125rem] leading-5 text-tinta-suave">
@@ -338,7 +340,7 @@ function ItemComentario({
                 <time dateTime={comentario.created_at} className="tabular-nums">
                   {formatarData(comentario.created_at)}
                 </time>
-                {novo && <span className="font-semibold text-destaque">· seu comentário</span>}
+                {novo && <span className="font-semibold text-destaque">{t("seu")}</span>}
               </p>
               {comentario.ancora && <TrechoCitado ancora={comentario.ancora} textoDoPoema={textoDoPoema} />}
               <p className="mt-0.5 text-[0.9375rem] leading-relaxed break-words whitespace-pre-wrap">
@@ -346,18 +348,18 @@ function ItemComentario({
               </p>
               <div className="mt-1.5 flex gap-5">
                 <button type="button" onClick={() => setRespondendo((r) => !r)} className={acao}>
-                  {respondendo ? "cancelar" : "responder"}
+                  {respondendo ? t("cancelar") : t("responder")}
                 </button>
                 {total > 0 && !respondendo && respostas.length === 0 && (
                   <span className="text-xs text-tinta-suave">
-                    {total} {noPlural(total, "resposta", "respostas")}
+                    {t("nRespostas", { n: total })}
                   </span>
                 )}
                 {euId === autor.id && (
                   // "apagar" pede confirmação ali mesmo: vira "apagar? sim / não".
                   <ConfirmacaoInline
-                    pergunta="apagar?"
-                    rotulo="apagar"
+                    pergunta={t("apagarPergunta")}
+                    rotulo={t("apagar")}
                     classeDoBotao={acao}
                     aoConfirmar={apagar}
                     desabilitado={ocupado}
@@ -400,7 +402,7 @@ function ItemComentario({
           />
           {faltam > 0 && cursor !== null && (
             <button type="button" onClick={verMais} disabled={ocupado} className={`${acao} text-destaque`}>
-              {ocupado ? "carregando..." : `ver mais ${faltam} ${noPlural(faltam, "resposta", "respostas")}`}
+              {ocupado ? t("carregando") : t("verMais", { n: faltam })}
             </button>
           )}
         </div>
@@ -444,6 +446,7 @@ function FormComentario({
   // Na resposta: o @ de quem é respondido, no placeholder.
   paraQuem?: string;
 }) {
+  const t = useTranslations("Comentarios");
   const [texto, setTexto] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -460,7 +463,7 @@ function FormComentario({
       setTexto("");
       aoComentar(novo);
     } catch (err) {
-      setErro(mensagemDeFalha(err, "não deu para comentar"));
+      setErro(mensagemDeFalha(err, t("falhaComentar")));
     } finally {
       setEnviando(false);
     }
@@ -469,13 +472,13 @@ function FormComentario({
   const rotulo =
     parentId !== null
       ? paraQuem
-        ? `Responder a @${paraQuem}`
-        : "Sua resposta"
+        ? t("responderA", { quem: paraQuem })
+        : t("suaResposta")
       : selecao
-        ? `Comente ${selecao.inicio === selecao.fim ? "o" : "os"} ${referenciaDosVersos(textoDoPoema, selecao)}`
+        ? t("comenteVersos", { um: String(selecao.inicio === selecao.fim), ref: referenciaDosVersos(textoDoPoema, selecao) })
         : alvo.tipo === "poema"
-          ? "Comente o poema"
-          : "Comente a renga";
+          ? t("comentePoema")
+          : t("comenteRenga");
 
   return (
     <form onSubmit={enviar} className="space-y-2">
@@ -490,7 +493,7 @@ function FormComentario({
             onClick={aoLimparSelecao}
             className="cursor-pointer text-xs text-tinta-suave underline hover:text-tinta"
           >
-            {alvo.tipo === "poema" ? "comentar o poema todo" : "comentar a renga toda"}
+            {alvo.tipo === "poema" ? t("poemaTodo") : t("rengaToda")}
           </button>
         </div>
       )}
@@ -511,7 +514,7 @@ function FormComentario({
           disabled={enviando || !texto.trim()}
           className="mb-0.5 h-9 shrink-0 cursor-pointer rounded-full bg-tinta px-4 text-sm font-semibold text-papel transition-opacity duration-150 disabled:cursor-default disabled:opacity-35"
         >
-          {enviando ? "enviando..." : parentId === null ? "Comentar" : "Responder"}
+          {enviando ? t("enviando") : parentId === null ? t("comentar") : t("responderBotao")}
         </button>
       </div>
       {erro && <p className="text-xs text-destaque">{erro}</p>}

@@ -13,6 +13,7 @@
 // recolhidos atrás do botão "filtros" (com quantos estão ligados), na mesma linha
 // do total e do "limpar filtros", que continuam à vista. A partir de 640 px, abertos como sempre.
 
+import { useTranslations } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useId, useState } from "react";
 
@@ -44,19 +45,7 @@ import {
   type TipoDoAcervo,
 } from "@/lib/api";
 import type { OpcaoDeEscolha } from "@/lib/escolhaComBusca";
-import { noPlural } from "@/lib/numeros";
 
-const ROTULOS_DOS_TIPOS: Record<TipoDoAcervo, string> = {
-  todos: "todos",
-  consagrados: "consagrados",
-  do_verso: "poetas do Verso",
-};
-
-const ROTULOS_DAS_ORDENS: Record<OrdemDoAcervo, string> = {
-  alfabetica: "alfabética",
-  seguidos: "mais seguidos",
-  poemas: "mais poemas",
-};
 
 // Os mesmos chips do Explorar.
 const chip =
@@ -69,6 +58,7 @@ export function Acervo() {
   const params = useSearchParams();
   const { filtros, pagina } = lerFiltrosDoAcervo(params);
   const { tipo, q, lingua, epoca, ordem } = filtros;
+  const tr = useTranslations("Acervo");
 
   const idTipo = useId();
   const idDoPainel = useId();
@@ -110,7 +100,7 @@ export function Acervo() {
         setErro(null);
       })
       .catch((e) => {
-        if (vivo) setErro(mensagemDeFalha(e, "não deu para carregar o acervo"));
+        if (vivo) setErro(mensagemDeFalha(e, tr("falha")));
       })
       .finally(() => {
         if (vivo) setCarregando(false);
@@ -144,7 +134,7 @@ export function Acervo() {
       className="min-h-11 cursor-pointer text-sm font-semibold text-destaque hover:underline"
     >
       {/* No celular, "limpar" cabe na linha do botão de filtros e do total. */}
-      limpar<span className="hidden sm:inline"> filtros</span>
+      {tr.rich("limpar", { f: (c) => <span className="hidden sm:inline">{c}</span> })}
     </button>
   );
 
@@ -155,22 +145,22 @@ export function Acervo() {
   const linguas = opcoes?.linguas ?? [];
   // A língua da URL fica na lista mesmo que as contagens atuais não a tragam.
   const opcoesDeLingua: OpcaoDeEscolha[] = [
-    { valor: null, rotulo: "todas" },
+    { valor: null, rotulo: tr("todas") },
     ...(lingua && !linguas.some((l) => l.codigo === lingua) ? [{ valor: lingua, rotulo: nomeDoIdioma(lingua) }] : []),
     ...linguas.map((l) => ({ valor: l.codigo, rotulo: `${nomeDoIdioma(l.codigo)} (${l.poetas})` })),
   ];
   const opcoesDeEpoca: OpcaoDeEscolha[] = [
-    { valor: null, rotulo: "todas" },
+    { valor: null, rotulo: tr("todas") },
     ...(opcoes?.epocas ?? []).map((ep) => ({ valor: ep.chave, rotulo: `${ep.rotulo} (${ep.poetas})` })),
   ];
-  const opcoesDeOrdem: OpcaoDeEscolha[] = ORDENS_DO_ACERVO.map((o) => ({ valor: o, rotulo: ROTULOS_DAS_ORDENS[o] }));
+  const opcoesDeOrdem: OpcaoDeEscolha[] = ORDENS_DO_ACERVO.map((o) => ({ valor: o, rotulo: tr(o) }));
 
   // overflow-x-clip: o tooltip (invisível) do SeloConsagrado de um cartão na borda
   // direita passaria da tela e daria rolagem horizontal no celular.
   return (
     <div className="overflow-x-clip">
       <div className="linha-da-folha flex flex-col gap-4 border-b border-borda py-4">
-        <p className="text-sm text-tinta-suave">Todos os poetas do acervo, os consagrados e os do Verso.</p>
+        <p className="text-sm text-tinta-suave">{tr("intro")}</p>
         {/* No celular, o painel abre abaixo da linha do botão; a partir de sm, fica acima do total. */}
         <div
           id={idDoPainel}
@@ -178,7 +168,7 @@ export function Acervo() {
         >
           <div>
             <p id={idTipo} className="text-sm">
-              tipo
+              {tr("tipo")}
             </p>
             <div role="group" aria-labelledby={idTipo} className="mt-1 flex flex-wrap gap-2">
               {TIPOS_DO_ACERVO.map((t) => (
@@ -189,7 +179,7 @@ export function Acervo() {
                   onClick={() => filtrar({ tipo: t })}
                   className={`${chip} ${tipo === t ? chipLigado : chipDesligado}`}
                 >
-                  {ROTULOS_DOS_TIPOS[t]}
+                  {tr(t)}
                 </button>
               ))}
             </div>
@@ -201,23 +191,23 @@ export function Acervo() {
                 <div className="min-w-0">
                   <EscolhaComBusca
                     comBusca={false}
-                    rotulo="língua"
+                    rotulo={tr("lingua")}
                     opcoes={opcoesDeLingua}
                     valor={lingua}
                     aoEscolher={(v) => filtrar({ lingua: v })}
-                    singular="língua"
-                    plural="línguas"
+                    singular={tr("lingua")}
+                    plural={tr("linguas")}
                   />
                 </div>
                 <div className="min-w-0">
                   <EscolhaComBusca
                     comBusca={false}
-                    rotulo="época"
+                    rotulo={tr("epoca")}
                     opcoes={opcoesDeEpoca}
                     valor={epoca}
                     aoEscolher={(v) => filtrar({ epoca: v })}
-                    singular="época"
-                    plural="épocas"
+                    singular={tr("epoca")}
+                    plural={tr("epocas")}
                   />
                 </div>
               </>
@@ -225,12 +215,12 @@ export function Acervo() {
             <div className="min-w-0">
               <EscolhaComBusca
                 comBusca={false}
-                rotulo="ordem"
+                rotulo={tr("ordem")}
                 opcoes={opcoesDeOrdem}
                 valor={ordem}
                 aoEscolher={(v) => filtrar({ ordem: (v as OrdemDoAcervo | null) ?? FILTROS_PADRAO_DO_ACERVO.ordem })}
-                singular="ordem"
-                plural="ordens"
+                singular={tr("ordem")}
+                plural={tr("ordens")}
               />
             </div>
           </div>
@@ -246,14 +236,14 @@ export function Acervo() {
               className={`${chip} ${chipDesligado} inline-flex items-center gap-2 sm:hidden`}
             >
               <IconeAjustes className="h-[1.125rem] w-[1.125rem]" />
-              <span className="tabular-nums">{ligados > 0 ? `filtros · ${ligados}` : "filtros"}</span>
+              <span className="tabular-nums">{ligados > 0 ? tr("filtrosN", { n: ligados }) : tr("filtros")}</span>
               <IconeAbrirLista
                 className={`h-4 w-4 transition-transform duration-150 ${filtrosAbertos ? "rotate-180" : ""}`}
               />
             </button>
             <p role="status" className="text-sm text-tinta-suave tabular-nums">
               {resultado && !erro
-                ? `${resultado.total} ${noPlural(resultado.total, "poeta", "poetas")}`
+                ? tr("nPoetas", { n: resultado.total })
                 : ""}
             </p>
           </div>
@@ -271,9 +261,9 @@ export function Acervo() {
         {!erro && resultado && resultado.items.length === 0 && !carregando && (
           <div className="py-10 text-center text-tinta-suave">
             {resultado.total > 0 ? (
-              <p>Esta página não existe: o acervo tem {totalDePaginas} com esses filtros.</p>
+              <p>{tr("naoExiste", { n: totalDePaginas })}</p>
             ) : (
-              <p>Nenhum poeta encontrado com esses filtros.</p>
+              <p>{tr("nenhum")}</p>
             )}
             {resultado.total > 0 ? (
               <button
@@ -281,7 +271,7 @@ export function Acervo() {
                 onClick={() => router.replace(caminhoDoAcervo(filtros, 1))}
                 className="min-h-11 cursor-pointer text-sm font-semibold text-destaque hover:underline"
               >
-                ir para a página 1
+                {tr("irPagina1")}
               </button>
             ) : (
               comFiltro && limpar
@@ -322,6 +312,7 @@ const ESPERA_DA_BUSCA_MS = 400;
 // enquanto a pessoa digita (depois de uma pausa; o Enter aplica na hora), sem a lista
 // de sugestões da busca geral, porque o resultado já é a lista logo abaixo.
 export function BuscaDosPoetas() {
+  const t = useTranslations("Acervo");
   const router = useRouter();
   const params = useSearchParams();
   const busca = params.toString();
@@ -351,8 +342,8 @@ export function BuscaDosPoetas() {
 
   return (
     <CampoDaBusca
-      rotulo="Buscar poeta por nome ou @username"
-      placeholder="Buscar poeta por nome ou @"
+      rotulo={t("buscarRotulo")}
+      placeholder={t("buscarPlaceholder")}
       valor={termo}
       aoMudar={setTermo}
       aoEnviar={() => {

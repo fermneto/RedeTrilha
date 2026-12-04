@@ -10,6 +10,7 @@
 // As peças abrem em leque a partir do centro (globals.css, .vitrine-*), já
 // visíveis desde o começo; com prefers-reduced-motion, ficam paradas.
 
+import { useTranslations } from "next-intl";
 import { Fragment, useEffect, useRef, useState } from "react";
 
 import { Avatar } from "@/components/Avatar";
@@ -135,18 +136,19 @@ export function Vitrine() {
 // No visual do RengaCard do feed: rótulo, título com o selo "fechada", os autores,
 // as estrofes com o autor embaixo e o rodapé com as estrofes e os comentários.
 function CartaoDaRenga() {
+  const t = useTranslations("Vitrine");
   return (
     <figure className={`${DE_TRAS} -left-[7.8rem] px-5 pt-3 pb-1 [--giro:-6deg] [--de:7rem]`}>
       <p className="mb-1 flex items-center gap-2 text-[0.8125rem] font-semibold text-tinta-suave">
         <IconeRenga className="h-4 w-4 shrink-0" />
-        renga
+        {t("renga")}
       </p>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <h2 className="poema-titulo">{RENGA.titulo}</h2>
         <SeloDaRenga fechada />
       </div>
       <figcaption className="mt-1 text-sm leading-snug text-tinta-suave">
-        um poema de{" "}
+        {t("umPoemaDe")}{" "}
         {RENGA.estrofes.map(({ autor }, i) => (
           <Fragment key={autor.username}>
             <span className="whitespace-nowrap">
@@ -157,13 +159,13 @@ function CartaoDaRenga() {
         ))}
       </figcaption>
 
-      <ol aria-label="estrofes" className="mt-3 space-y-2.5">
+      <ol aria-label={t("estrofes")} className="mt-3 space-y-2.5">
         {RENGA.estrofes.map(({ autor, texto }) => (
           <li key={autor.username}>
             <p className="poema-corpo text-[0.9375rem] leading-relaxed">{texto}</p>
             <p className="mt-0.5 text-[0.8125rem] text-tinta-suave">
               <span aria-hidden="true">— </span>
-              <span className="sr-only">estrofe de </span>
+              <span className="sr-only">{t("estrofeDe")}</span>
               <span className="font-semibold">{autor.name}</span>
             </p>
           </li>
@@ -172,7 +174,7 @@ function CartaoDaRenga() {
 
       <p aria-hidden="true" className="mt-auto flex items-center gap-x-3 text-sm">
         <span className="text-xs text-tinta-suave tabular-nums">
-          {RENGA.estrofes.length} de {RENGA.limite} estrofes
+          {t("deEstrofes", { n: RENGA.estrofes.length, limite: RENGA.limite })}
         </span>
         <span className="inline-flex min-h-11 items-center gap-1 text-[0.8125rem] text-tinta-suave tabular-nums">
           <IconeComentar className="h-5 w-5" />
@@ -245,6 +247,7 @@ function FotoComAnel() {
 }
 
 function CartaoDaFrente() {
+  const t = useTranslations("Vitrine");
   return (
     <figure className={`vitrine-frente px-5 pt-4 pb-2 sm:px-6 ${CARTAO}`}>
       <div className="flex items-center gap-3">
@@ -285,10 +288,10 @@ function CartaoDaFrente() {
         aria-hidden="true"
         className="vitrine-flutua mt-2 inline-flex w-max max-w-full items-center gap-1.5 rounded-full border border-borda bg-papel-alto px-3 py-1.5 text-sm sombra-de-papel [--atraso:520ms]"
       >
-        <span className="text-tinta-suave">verso {AUTOPSICOGRAFIA.grifado}</span>
+        <span className="text-tinta-suave">{t("verso", { n: AUTOPSICOGRAFIA.grifado })}</span>
         <span className="inline-flex items-center gap-1 font-semibold text-destaque">
           <IconeComentar className="h-4 w-4" />
-          comentar estes versos
+          {t("comentarVersos")}
         </span>
       </div>
 

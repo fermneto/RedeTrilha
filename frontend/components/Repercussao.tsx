@@ -7,6 +7,7 @@
 // (ou tira) a própria pessoa da linha e da lista aberta na hora, sem nova
 // requisição (lib/repercussao.ts).
 
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { type ReactNode, useEffect, useId, useState } from "react";
 
@@ -24,7 +25,6 @@ import {
   type Post,
   type User,
 } from "@/lib/api";
-import { noPlural } from "@/lib/numeros";
 import { comAPessoa, ouvirAcoes } from "@/lib/repercussao";
 
 // Quantos rostos a linha mostra.
@@ -37,6 +37,7 @@ type Previas = { curtidas: Page<User>; reposts: Page<User>; citacoes: Page<Post>
 // `eu`: quem está lendo, que a página já buscou; sem ele, a linha não acompanha
 // as ações (e espera a próxima visita).
 export function Repercussao({ alvo, eu }: { alvo: Alvo; eu: User | null }) {
+  const t = useTranslations("Repercussao");
   const [previas, setPrevias] = useState<Previas | null>(null);
   const [aberta, setAberta] = useState<Qual | null>(null);
   const idDoPainel = useId();
@@ -68,14 +69,14 @@ export function Repercussao({ alvo, eu }: { alvo: Alvo; eu: User | null }) {
 
   if (!previas) return null;
   // Poema é "curtido", renga é "curtida".
-  const a = alvo.tipo === "renga" ? "a" : "o";
+  const renga = String(alvo.tipo === "renga");
   type Linha = { qual: Qual; total: number; rostos: User[]; frase: ReactNode; lista: ReactNode };
   const todas: Linha[] = [
     {
       qual: "curtidas",
       total: previas.curtidas.total,
       rostos: previas.curtidas.items,
-      frase: <Nomes antes={`curtid${a} por`} pagina={previas.curtidas} euId={eu?.id ?? null} />,
+      frase: <Nomes antes={t("curtidoPor", { renga })} pagina={previas.curtidas} euId={eu?.id ?? null} />,
       lista: (
         <ListaDePessoas
           alvo={alvo}
@@ -89,7 +90,7 @@ export function Repercussao({ alvo, eu }: { alvo: Alvo; eu: User | null }) {
       qual: "reposts",
       total: previas.reposts.total,
       rostos: previas.reposts.items,
-      frase: <Nomes antes={`repostad${a} por`} pagina={previas.reposts} euId={eu?.id ?? null} />,
+      frase: <Nomes antes={t("repostadoPor", { renga })} pagina={previas.reposts} euId={eu?.id ?? null} />,
       lista: (
         <ListaDePessoas
           alvo={alvo}
@@ -105,9 +106,9 @@ export function Repercussao({ alvo, eu }: { alvo: Alvo; eu: User | null }) {
       rostos: semRepetir(previas.citacoes.items.map((p) => p.autor)),
       frase: (
         <>
-          citad{a} em{" "}
+          {t("citadoEm", { renga })}{" "}
           <span className="font-semibold text-tinta tabular-nums">
-            {previas.citacoes.total} {noPlural(previas.citacoes.total, "publicação", "publicações")}
+            {t("publicacoes", { n: previas.citacoes.total })}
           </span>
         </>
       ),
@@ -118,7 +119,7 @@ export function Repercussao({ alvo, eu }: { alvo: Alvo; eu: User | null }) {
   if (linhas.length === 0) return null;
 
   return (
-    <section aria-label="quem curtiu, repostou e citou" className="-mx-2">
+    <section aria-label={t("secao")} className="-mx-2">
       {linhas.map(({ qual, rostos, frase, lista }) => {
         const aberto = aberta === qual;
         return (
@@ -166,21 +167,23 @@ function Rostos({ usuarios }: { usuarios: User[] }) {
 // "curtido por Ana, Bia e mais 3": os nomes sem link (a linha inteira é o botão).
 // A própria pessoa aparece como "você" ("curtido por você, Ana e mais 3").
 function Nomes({ antes, pagina, euId }: { antes: string; pagina: Page<User>; euId: number | null }) {
-  const nomes = pagina.items.slice(0, 2).map((u) => (u.id === euId ? "você" : u.name));
+  const t = useTranslations("Repercussao");
+  const nomes = pagina.items.slice(0, 2).map((u) => (u.id === euId ? t("voce") : u.name));
   const resto = pagina.total - nomes.length;
   return (
     <>
       {antes}{" "}
       {nomes.map((nome, i) => (
         <span key={i}>
-          {i > 0 && (resto > 0 ? ", " : " e ")}
+          {i > 0 && (resto > 0 ? ", " : t("e"))}
           <span className="font-semibold text-tinta">{nome}</span>
         </span>
       ))}
       {resto > 0 && (
         <>
           {" "}
-          e mais <span className="tabular-nums">{resto}</span>
+          {t("eMais")} <span className="tabular-nums">{resto}</span>
+          {t("outros") && ` ${t("outros")}`}
         </>
       )}
     </>
@@ -206,6 +209,7 @@ function Seta({ aberta }: { aberta: boolean }) {
 
 // Uma lista paginada ("ver mais" pede a próxima página).
 function usePaginas<T>(buscar: (offset: number) => Promise<Page<T>>) {
+  const t = useTranslations("Repercussao");
   const [items, setItems] = useState<T[]>([]);
   const [total, setTotal] = useState<number | null>(null);
   const [carregando, setCarregando] = useState(true);
@@ -219,7 +223,7 @@ function usePaginas<T>(buscar: (offset: number) => Promise<Page<T>>) {
       setItems((antes) => (offset === 0 ? pagina.items : [...antes, ...pagina.items]));
       setTotal(pagina.total);
     } catch (e) {
-      setErro(mensagemDeFalha(e, "não deu para carregar a lista"));
+      setErro(mensagemDeFalha(e, t("falhaLista")));
     } finally {
       setCarregando(false);
     }
@@ -233,14 +237,14 @@ function usePaginas<T>(buscar: (offset: number) => Promise<Page<T>>) {
   const rodape = (
     <>
       {erro && <p className="pt-2 text-xs text-destaque">{erro}</p>}
-      {carregando && <p className="pt-2 text-xs text-tinta-suave">carregando...</p>}
+      {carregando && <p className="pt-2 text-xs text-tinta-suave">{t("carregando")}</p>}
       {!carregando && total !== null && items.length < total && (
         <button
           type="button"
           onClick={() => carregar(items.length)}
           className="mt-1 min-h-11 cursor-pointer text-[0.8125rem] font-semibold text-destaque hover:underline"
         >
-          ver mais
+          {t("verMais")}
         </button>
       )}
     </>

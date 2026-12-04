@@ -17,6 +17,7 @@
 // formulário some (a capa fica limpa, com o nome), a frase e a vitrine deslizam
 // para a esquerda ([data-sai]) e a capa cresce até o livro e abre.
 
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -34,11 +35,13 @@ type Props = {
 };
 
 export function TelaDeEntrada({ destino = "/", focarAoAbrir = false }: Props) {
+  const t = useTranslations("Entrada");
+  const tn = useTranslations("Nav");
   return (
     <div className="flex min-h-dvh flex-col overflow-x-clip">
       <Link
         href="/"
-        aria-label="Verso, início"
+        aria-label={tn("versoInicio")}
         data-sai="sumir"
         className="mx-6 mt-6 self-start rounded-lg px-1 font-serifada text-[2rem] leading-none font-semibold italic tracking-tight lg:mx-10 lg:mt-10"
       >
@@ -47,7 +50,7 @@ export function TelaDeEntrada({ destino = "/", focarAoAbrir = false }: Props) {
 
       <main className="flex flex-1 flex-col items-center px-6 pt-10 pb-16 lg:grid lg:grid-cols-[55%_45%] lg:content-center lg:gap-x-0 lg:gap-y-10 lg:px-0 lg:py-0 lg:[grid-template-areas:'frase_entrar''leque_entrar']">
         <h1 data-sai="deslizar" className="order-1 text-center text-[2.25rem] leading-[1.1] font-semibold text-balance lg:justify-self-center lg:px-6 lg:text-[2.75rem] lg:[grid-area:frase] xl:text-[3.25rem]">
-          Onde a <em className="font-serifada font-medium text-destaque">poesia</em> acontece.
+          {t.rich("frase", { em: (c) => <em className="font-serifada font-medium text-destaque">{c}</em> })}
         </h1>
 
         <section aria-labelledby="titulo-entrar" className="relative order-2 mt-14 w-full max-w-sm lg:mt-0 lg:w-[24rem] lg:max-w-none lg:ml-[5.5vw] lg:self-center lg:justify-self-start lg:[grid-area:entrar] 2xl:w-[26rem]">
@@ -78,6 +81,7 @@ const CAMPO =
 // e vai para o destino. Com token já salvo, confere se ele ainda vale antes de
 // mostrar o formulário (em /login; em "/" o Layout só mostra a landing sem token).
 function FormularioDeEntrada({ destino, focarAoAbrir }: Required<Props>) {
+  const t = useTranslations("Entrada");
   const router = useRouter();
   const abrirCapa = useAbrirCapa();
   const [username, setUsername] = useState("");
@@ -115,8 +119,8 @@ function FormularioDeEntrada({ destino, focarAoAbrir }: Required<Props>) {
         },
       });
     } catch (err) {
-      if (err instanceof ErroDaApi && err.status === 401) setErro("username ou senha incorretos");
-      else setErro(mensagemDeFalha(err, "não deu para entrar"));
+      if (err instanceof ErroDaApi && err.status === 401) setErro(t("incorretos"));
+      else setErro(mensagemDeFalha(err, t("falhaEntrar")));
       setEnviando(false);
     }
   }
@@ -130,11 +134,11 @@ function FormularioDeEntrada({ destino, focarAoAbrir }: Required<Props>) {
         className="space-y-4 rounded-2xl border border-borda bg-painel p-6 shadow-[0_1px_2px_rgb(0_0_0/0.3),0_6px_16px_-8px_rgb(0_0_0/0.45)] lg:space-y-5 lg:p-8"
       >
         <h2 id="titulo-entrar" className="text-xl lg:pb-2 lg:text-2xl">
-          Entrar no Verso
+          {t("entrarNoVerso")}
         </h2>
 
         <label className="block text-sm font-semibold">
-          username
+          {t("username")}
           <input
             name="username"
             value={username}
@@ -152,7 +156,7 @@ function FormularioDeEntrada({ destino, focarAoAbrir }: Required<Props>) {
         </label>
 
         <label className="block text-sm font-semibold">
-          senha
+          {t("senha")}
           <input
             name="password"
             type="password"
@@ -175,14 +179,14 @@ function FormularioDeEntrada({ destino, focarAoAbrir }: Required<Props>) {
           disabled={enviando}
           className="min-h-11 w-full cursor-pointer rounded-full bg-destaque lg:min-h-12 px-5 text-sm font-bold text-papel transition-[filter] duration-150 hover:brightness-110 disabled:cursor-wait disabled:opacity-50"
         >
-          {enviando ? "entrando..." : "Entrar"}
+          {enviando ? t("entrando") : t("entrar")}
         </button>
       </form>
 
       {/* Gravados no pano da capa: a cor da gravura (11:1; a 80%, acima de 7:1). */}
-      <div className="my-5 flex items-center gap-3 text-xs text-gravura/80 lg:my-8" role="separator" aria-label="ou">
+      <div className="my-5 flex items-center gap-3 text-xs text-gravura/80 lg:my-8" role="separator" aria-label={t("ou")}>
         <span aria-hidden="true" className="h-px flex-1 bg-gravura/25" />
-        <span aria-hidden="true">ou</span>
+        <span aria-hidden="true">{t("ou")}</span>
         <span aria-hidden="true" className="h-px flex-1 bg-gravura/25" />
       </div>
 
@@ -190,7 +194,7 @@ function FormularioDeEntrada({ destino, focarAoAbrir }: Required<Props>) {
         href="/cadastro"
         className="flex min-h-11 w-full items-center justify-center rounded-full border border-gravura/45 px-5 text-sm font-bold text-gravura transition-colors duration-150 hover:bg-white/6 focus-visible:outline-gravura lg:min-h-12"
       >
-        Criar conta
+        {t("criarConta")}
       </Link>
     </div>
   );

@@ -4,6 +4,7 @@
 // quando foi mexido e, se for citação, de quem; abre no compositor, publica ou
 // apaga dali.
 
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -25,7 +26,6 @@ import {
   type Post,
   type Rascunho,
 } from "@/lib/api";
-import { noPlural } from "@/lib/numeros";
 import { nomeDaForma } from "@/lib/vocabulario";
 
 // Quantos versos do começo aparecem na lista (linhas em branco entre estrofes contam).
@@ -36,6 +36,7 @@ const VERSOS_NA_PREVIA = 4;
 type Citados = Record<number, Post | null>;
 
 export function ListaDeRascunhos() {
+  const t = useTranslations("Rascunhos");
   const router = useRouter();
   const [rascunhos, setRascunhos] = useState<Rascunho[] | null>(null);
   const [citados, setCitados] = useState<Citados>({});
@@ -44,7 +45,7 @@ export function ListaDeRascunhos() {
   useEffect(() => {
     listarRascunhos()
       .then((pagina) => setRascunhos(pagina.items))
-      .catch((e) => setErro(mensagemDeFalha(e, "não deu para carregar os rascunhos")));
+      .catch((e) => setErro(mensagemDeFalha(e, t("falhaCarregar"))));
   }, []);
 
   // "citação de quem": busca cada poema citado uma vez só (apagar um rascunho
@@ -69,7 +70,7 @@ export function ListaDeRascunhos() {
   return (
     <div>
       <p className="linha-da-folha border-b border-borda py-3 text-sm text-tinta-suave">
-        Poemas guardados e ainda não publicados. Só você vê.
+        {t("intro")}
       </p>
       {erro && <AvisoDeErro className="m-4">{erro}</AvisoDeErro>}
       {rascunhos === null && !erro && <EsqueletoDeRascunhos quantos={3} />}
@@ -93,19 +94,19 @@ export function ListaDeRascunhos() {
 
 // Nenhum rascunho, seja no primeiro uso ou depois de apagar todos: o convite a escrever.
 function GavetaVazia() {
+  const t = useTranslations("Rascunhos");
   return (
     <div className="px-4 py-12 text-center">
-      <p className="font-serifada text-xl italic">A gaveta está vazia.</p>
+      <p className="font-serifada text-xl italic">{t("gavetaVazia")}</p>
       <p className="mx-auto mt-2 max-w-[42ch] text-sm text-tinta-suave">
-        No compositor, &ldquo;salvar rascunho&rdquo; guarda o poema sem publicar. Ele espera aqui até você
-        publicar.
+        {t("gavetaTexto")}
       </p>
       <Link
         href="/escrever"
         className="realce mt-5 inline-flex min-h-11 items-center gap-2 rounded-full border border-borda px-5 text-sm font-semibold"
       >
         <IconeEscrever className="h-[18px] w-[18px]" />
-        Começar um poema
+        {t("comecar")}
       </Link>
     </div>
   );
@@ -120,6 +121,7 @@ type PropsDoItem = {
 };
 
 function ItemDoRascunho({ rascunho, citado, aoApagar, aoPublicar }: PropsDoItem) {
+  const t = useTranslations("Rascunhos");
   const { previa, versos, cortado } = previaDoRascunho(rascunho.texto, VERSOS_NA_PREVIA);
   const caminho = `/escrever?rascunho=${rascunho.id}`;
   const citacao = rascunho.repost_de_id !== null || rascunho.repost_removido;
@@ -129,10 +131,13 @@ function ItemDoRascunho({ rascunho, citado, aoApagar, aoPublicar }: PropsDoItem)
     <li className="linha-da-folha border-b border-borda pt-4 pb-2">
       <p className="flex flex-wrap gap-x-2 text-[0.8125rem] text-tinta-suave">
         <span>
-          editado <time dateTime={rascunho.updated_at}>{quandoEditado(rascunho.updated_at)}</time>
+          {t.rich("editado", {
+            quando: quandoEditado(rascunho.updated_at),
+            t: (c) => <time dateTime={rascunho.updated_at}>{c}</time>,
+          })}
         </span>
         <span aria-hidden="true">·</span>
-        <span>{`${versos} ${noPlural(versos, "verso", "versos")}`}</span>
+        <span>{t("nVersos", { n: versos })}</span>
         {rascunho.forma && (
           <>
             <span aria-hidden="true">·</span>
@@ -162,22 +167,23 @@ function ItemDoRascunho({ rascunho, citado, aoApagar, aoPublicar }: PropsDoItem)
 }
 
 function CitacaoDe({ rascunho, citado }: { rascunho: Rascunho; citado: Post | null | undefined }) {
+  const t = useTranslations("Rascunhos");
   const apagado = rascunho.repost_removido || (rascunho.repost_de_id !== null && citado === null);
   return (
     <p className="mt-1 flex items-center gap-1.5 text-[0.8125rem] text-tinta-suave">
       <IconeCitar className="h-4 w-4 shrink-0" />
       {apagado ? (
-        <span>citação de um poema que foi apagado</span>
+        <span>{t("citacaoApagado")}</span>
       ) : citado ? (
         <span className="min-w-0 truncate">
-          citação de{" "}
+          {t("citacaoDe")}{" "}
           <Link href={`/poema/${citado.id}`} className="font-semibold text-tinta hover:underline">
             {citado.autor.name}
           </Link>
           {citado.titulo && <span className="font-serifada italic">, {citado.titulo}</span>}
         </span>
       ) : (
-        <span>citação</span>
+        <span>{t("citacao")}</span>
       )}
     </p>
   );
@@ -185,13 +191,10 @@ function CitacaoDe({ rascunho, citado }: { rascunho: Rascunho; citado: Post | nu
 
 type Acao = "publicar" | "apagar";
 
-const PERGUNTAS: Record<Acao, { pergunta: string; aviso: string }> = {
-  publicar: {
-    pergunta: "publicar agora?",
-    aviso: "O poema publicado não se edita: para corrigir, só apagando e publicando de novo.",
-  },
-  apagar: { pergunta: "apagar o rascunho?", aviso: "Não dá para desfazer." },
-};
+const PERGUNTAS = {
+  publicar: { pergunta: "perguntaPublicar", aviso: "avisoPublicar", falha: "falhaPublicar", fazendo: "publicando" },
+  apagar: { pergunta: "perguntaApagar", aviso: "avisoApagar", falha: "falhaApagar", fazendo: "apagando" },
+} as const;
 
 // "abrir no compositor", "publicar" e "apagar". Publicar e apagar pedem confirmação
 // ali mesmo (ConfirmacaoInline), como o apagar poema: "sim / não", com o foco no
@@ -203,6 +206,7 @@ function AcoesDoRascunho({
   aoApagar,
   aoPublicar,
 }: Omit<PropsDoItem, "citado"> & { nome: string; caminho: string }) {
+  const t = useTranslations("Rascunhos");
   const [fazendo, setFazendo] = useState<Acao | null>(null);
   const [erro, setErro] = useState<string | null>(null);
 
@@ -217,7 +221,7 @@ function AcoesDoRascunho({
         aoApagar();
       }
     } catch (e) {
-      setErro(mensagemDeFalha(e, `não deu para ${acao} o rascunho`));
+      setErro(mensagemDeFalha(e, t(PERGUNTAS[acao].falha)));
       setFazendo(null);
     }
   }
@@ -229,21 +233,21 @@ function AcoesDoRascunho({
       <div className="-ml-3 flex flex-wrap items-center gap-x-1">
         <Link
           href={caminho}
-          aria-label={`abrir no compositor: ${nome}`}
+          aria-label={t("abrirNome", { nome })}
           className="realce flex min-h-11 items-center rounded-full px-3 text-sm font-semibold text-destaque"
         >
-          abrir no compositor
+          {t("abrir")}
         </Link>
         {(["publicar", "apagar"] as const).map((acao) => (
           <ConfirmacaoInline
             key={acao}
-            pergunta={PERGUNTAS[acao].pergunta}
-            rotulo={fazendo === acao ? (acao === "publicar" ? "publicando..." : "apagando...") : acao}
+            pergunta={t(PERGUNTAS[acao].pergunta)}
+            rotulo={fazendo === acao ? t(PERGUNTAS[acao].fazendo) : t(acao)}
             classeDoBotao={secundario}
             aoConfirmar={() => confirmar(acao)}
             desabilitado={fazendo !== null}
           >
-            <p className="-mt-2 pb-2 text-xs">{PERGUNTAS[acao].aviso}</p>
+            <p className="-mt-2 pb-2 text-xs">{t(PERGUNTAS[acao].aviso)}</p>
           </ConfirmacaoInline>
         ))}
       </div>

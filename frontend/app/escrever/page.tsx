@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useRef, useState } from "react";
 
@@ -23,6 +24,7 @@ export default function EscreverPage() {
 }
 
 function Escrever() {
+  const t = useTranslations("Escrever");
   const router = useRouter();
   const params = useSearchParams();
   const citarId = idDoParametro(params.get("citar"));
@@ -74,7 +76,8 @@ function Escrever() {
     if (comTeclado) requestAnimationFrame(() => linkDaAntologia.current?.focus());
   }
 
-  const titulo = citarRengaId !== null ? "Citar renga" : citarId === null && !rascunhoDeCitacao ? "Escrever" : "Citar poema";
+  const titulo =
+    citarRengaId !== null ? t("citarRenga") : citarId === null && !rascunhoDeCitacao ? t("escrever") : t("citarPoema");
   // Na página dupla, a escrita (com a oficina) na esquerda e a ficha (forma, publicar)
   // na direita; no celular, as duas numa página só, para publicar sem virar.
   return (

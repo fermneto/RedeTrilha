@@ -4,6 +4,7 @@
 // mostra com quem, quando foi a última mensagem, o começo dela e quantas faltam
 // ler; a mais recente primeiro. Atualiza sozinha pelo stream das mensagens.
 
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useState } from "react";
@@ -25,7 +26,6 @@ import {
   type ConversaNaCaixa,
   type EventoDeMensagem,
 } from "@/lib/api";
-import { noPlural } from "@/lib/numeros";
 
 const buscarConversas = (cursor: string | null) => listarConversas("conversas", cursor);
 const buscarPedidos = (cursor: string | null) => listarConversas("pedidos", cursor);
@@ -43,6 +43,7 @@ export default function MensagensPage() {
 }
 
 function Caixa() {
+  const t = useTranslations("Caixa");
   const router = useRouter();
   // A aba fica na URL (?aba=pedidos), como no perfil.
   const aba: AbaDaCaixa = useSearchParams().get("aba") === "pedidos" ? "pedidos" : "conversas";
@@ -57,7 +58,7 @@ function Caixa() {
   const recarregarPedidos = pedidos.recarregar;
   const recarregar = useCallback(() => {
     for (const recarregarAba of [recarregarConversas, recarregarPedidos]) {
-      recarregarAba().catch((e) => setErro(mensagemDeFalha(e, "não deu para carregar as mensagens")));
+      recarregarAba().catch((e) => setErro(mensagemDeFalha(e, t("falha"))));
     }
   }, [recarregarConversas, recarregarPedidos]);
   useRecarregarAoOuvir(recarregar, ouvirMensagensDaCaixa);
@@ -66,25 +67,25 @@ function Caixa() {
     try {
       await caixa[qual].carregarMais();
     } catch (e) {
-      setErro(mensagemDeFalha(e, "não deu para carregar mais conversas"));
+      setErro(mensagemDeFalha(e, t("falhaMais")));
     }
   }
 
   const pedidosNovos = (pedidos.lista?.itens ?? []).filter((c) => c.nao_lidas > 0).length;
   const abas = [
-    { valor: "conversas", rotulo: "Conversas" },
-    { valor: "pedidos", rotulo: pedidosNovos > 0 ? `Pedidos (${pedidosNovos})` : "Pedidos" },
+    { valor: "conversas", rotulo: t("conversas") },
+    { valor: "pedidos", rotulo: pedidosNovos > 0 ? t("pedidosN", { n: pedidosNovos }) : t("pedidos") },
   ] as const;
 
   return (
     <div>
-      <CabecalhoPagina titulo="Mensagens" />
+      <CabecalhoPagina titulo={t("titulo")} />
       {erro && <AvisoDeErro className="m-4">{erro}</AvisoDeErro>}
       <Abas
         abas={abas}
         atual={aba}
         aoMudar={(nova) => router.replace(nova === "pedidos" ? "/mensagens?aba=pedidos" : "/mensagens", { scroll: false })}
-        rotulo="Caixa de mensagens"
+        rotulo={t("caixa")}
       >
         {(qual) => (
           <ListaDaCaixa aba={qual} lista={caixa[qual].lista} euId={euId} aoCarregarMais={() => carregarMais(qual)} />
@@ -105,22 +106,21 @@ function ListaDaCaixa({
   euId: number | null;
   aoCarregarMais: () => void;
 }) {
+  const t = useTranslations("Caixa");
   if (!lista) return <EsqueletoDeConversas quantos={5} />;
 
   return (
     <>
       {aba === "pedidos" && (
         <p className="linha-da-folha border-b border-borda py-3 text-sm text-tinta-suave">
-          Mensagens de quem você não segue. Quem mandou só fica sabendo que você leu se você aceitar.
+          {t("pedidosIntro")}
         </p>
       )}
       {lista.itens.length === 0 ? (
         <div className="px-4 py-10 text-center">
-          <p className="font-bold">{aba === "pedidos" ? "Nenhum pedido" : "Nenhuma conversa ainda"}</p>
+          <p className="font-bold">{aba === "pedidos" ? t("nenhumPedido") : t("nenhumaConversa")}</p>
           <p className="mx-auto mt-1 max-w-sm text-sm text-tinta-suave">
-            {aba === "pedidos"
-              ? "Quando alguém que você não segue mandar uma mensagem, ela espera aqui."
-              : "Abra uma conversa pelo perfil de um poeta, ou mande um poema pelo botão de enviar do card."}
+            {aba === "pedidos" ? t("pedidosVazio") : t("conversasVazio")}
           </p>
         </div>
       ) : (
@@ -139,7 +139,7 @@ function ListaDaCaixa({
             onClick={aoCarregarMais}
             className="realce min-h-11 cursor-pointer rounded-full px-4 text-sm font-semibold text-destaque"
           >
-            carregar mais conversas
+            {t("carregarMais")}
           </button>
         </div>
       )}
@@ -148,6 +148,7 @@ function ListaDaCaixa({
 }
 
 function LinhaDaConversa({ conversa, euId }: { conversa: ConversaNaCaixa; euId: number | null }) {
+  const t = useTranslations("Caixa");
   const nova = conversa.nao_lidas > 0;
   const quando = conversa.ultima_mensagem ? quandoEditado(conversa.ultima_mensagem.created_at) : "";
   return (
@@ -165,7 +166,7 @@ function LinhaDaConversa({ conversa, euId }: { conversa: ConversaNaCaixa; euId: 
             ·
           </span>
           <span className="shrink-0 text-tinta-suave">{quando}</span>
-          {conversa.silenciada && <span className="shrink-0 text-xs text-tinta-suave italic">silenciada</span>}
+          {conversa.silenciada && <span className="shrink-0 text-xs text-tinta-suave italic">{t("silenciada")}</span>}
         </span>
         <span
           className={`mt-1 block truncate font-serifada text-[0.9375rem] ${
@@ -180,7 +181,7 @@ function LinhaDaConversa({ conversa, euId }: { conversa: ConversaNaCaixa; euId: 
           <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-destaque px-1.5 text-[0.6875rem] font-bold text-papel tabular-nums">
             {conversa.nao_lidas}
           </span>
-          <span className="sr-only">{noPlural(conversa.nao_lidas, "mensagem não lida", "mensagens não lidas")}</span>
+          <span className="sr-only">{t("naoLidas", { n: conversa.nao_lidas })}</span>
         </span>
       )}
     </Link>

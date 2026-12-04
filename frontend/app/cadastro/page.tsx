@@ -6,6 +6,7 @@
 // entrar, o formulário some e a capa cresce e abre para as boas-vindas
 // (components/CapaDoLivro.tsx).
 
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -22,26 +23,25 @@ type Erros = Partial<Record<Campo, string>>;
 const ORDEM: Campo[] = ["name", "username", "password"];
 
 // Mesmas regras do backend, conferidas antes de enviar para o erro sair em português.
-function validar(name: string, username: string, senha: string): Erros {
+function validar(name: string, username: string, senha: string, t: ReturnType<typeof useTranslations<"Cadastro">>): Erros {
   const erros: Erros = {};
-  if (!name.trim()) erros.name = "conte como quer ser chamado";
+  if (!name.trim()) erros.name = t("nomeVazio");
   if (username.length < LIMITES.username_min || username.length > LIMITES.username_max) {
-    erros.username = `o username precisa ter de ${LIMITES.username_min} a ${LIMITES.username_max} caracteres`;
+    erros.username = t("usernameTamanho", { min: LIMITES.username_min, max: LIMITES.username_max });
   } else if (!USERNAME_FORMATO.test(username)) {
-    erros.username = "use só letras minúsculas, números e _";
+    erros.username = t("usernameFormato");
   }
   // O backend conta bytes (bcrypt): acentos e emojis ocupam mais de um.
   if (senha.length < LIMITES.senha_min) {
-    erros.password = `a senha precisa ter pelo menos ${LIMITES.senha_min} caracteres`;
+    erros.password = t("senhaCurta", { min: LIMITES.senha_min });
   } else if (new TextEncoder().encode(senha).length > LIMITES.senha_max) {
-    erros.password =
-      `a senha pode ter no máximo ${LIMITES.senha_max} caracteres ` +
-      `(${LIMITES.senha_max} bytes; acentos e emojis ocupam mais de um)`;
+    erros.password = t("senhaLonga", { max: LIMITES.senha_max });
   }
   return erros;
 }
 
 export default function CadastroPage() {
+  const t = useTranslations("Cadastro");
   const router = useRouter();
   const abrirCapa = useAbrirCapa();
   const [name, setName] = useState("");
@@ -92,7 +92,7 @@ export default function CadastroPage() {
   async function aoCadastrar(e: React.FormEvent) {
     e.preventDefault();
     setErroGeral(null);
-    const locais = validar(name, username, senha);
+    const locais = validar(name, username, senha, t);
     if (Object.keys(locais).length > 0) {
       mostrarErros(locais);
       return;
@@ -105,11 +105,11 @@ export default function CadastroPage() {
     } catch (err) {
       setEnviando(false);
       if (err instanceof ErroDaApi && err.status === 409) {
-        mostrarErros({ username: "esse username já existe" });
+        mostrarErros({ username: t("usernameExiste") });
       } else if (err instanceof ErroDaApi && err.status === 422 && Object.keys(err.campos).length > 0) {
         mostrarErros(err.campos);
       } else {
-        setErroGeral(mensagemDeFalha(err, "não deu para criar a conta"));
+        setErroGeral(mensagemDeFalha(err, t("falhaCriar")));
       }
       return;
     }
@@ -128,18 +128,18 @@ export default function CadastroPage() {
     } catch {
       setEnviando(false);
       setErroGeral(
-        <>
-          Sua conta foi criada, mas não deu para entrar agora.{" "}
-          <Link href="/login" className="underline">
-            Entre com seu username e senha
-          </Link>
-          .
-        </>,
+        t.rich("criadaSemEntrar", {
+          link: (c) => (
+            <Link href="/login" className="underline">
+              {c}
+            </Link>
+          ),
+        }),
       );
     }
   }
 
-  if (conferindo) return <p className="text-center text-sm text-tinta-suave">carregando...</p>;
+  if (conferindo) return <p className="text-center text-sm text-tinta-suave">{t("carregando")}</p>;
 
   // Mesmos estilos do Compositor (input arredondado, foco na cor de destaque).
   const campo =
@@ -160,10 +160,10 @@ export default function CadastroPage() {
 
   return (
     <div className="relative mt-12 mb-6 sm:mt-14">
-      <title>Criar conta · Verso</title>
+      <title>{t("titulo")}</title>
       <CapaDaEntrada className="absolute -inset-x-3 -inset-y-6 sm:-inset-x-8 sm:-inset-y-8" />
       <div data-sai="sumir" className="relative space-y-6">
-        <h1 className="text-center text-2xl text-gravura">Criar conta</h1>
+        <h1 className="text-center text-2xl text-gravura">{t("criarConta")}</h1>
 
         <form
           onSubmit={aoCadastrar}
@@ -171,7 +171,7 @@ export default function CadastroPage() {
           className="space-y-4 rounded-2xl border border-borda bg-painel p-6 shadow-[0_1px_2px_rgb(0_0_0/0.3),0_6px_16px_-8px_rgb(0_0_0/0.45)]"
         >
           <label className="block text-sm font-semibold">
-            nome
+            {t("nome")}
             <input
               ref={refs.name}
               name="name"
@@ -189,7 +189,7 @@ export default function CadastroPage() {
           </label>
 
           <label className="block text-sm font-semibold">
-            username
+            {t("username")}
             <input
               ref={refs.username}
               name="username"
@@ -206,13 +206,13 @@ export default function CadastroPage() {
               className={`${campo} mt-1 font-normal`}
             />
             <span id="dica-username" className="mt-1 block text-xs font-normal text-tinta-suave">
-              Letras minúsculas, números e _, de {LIMITES.username_min} a {LIMITES.username_max} caracteres.
+              {t("dicaUsername", { min: LIMITES.username_min, max: LIMITES.username_max })}
             </span>
             {erroDoCampo("username")}
           </label>
 
           <label className="block text-sm font-semibold">
-            senha
+            {t("senha")}
             <input
               ref={refs.password}
               name="password"
@@ -226,7 +226,7 @@ export default function CadastroPage() {
               className={`${campo} mt-1 font-normal`}
             />
             <span id="dica-senha" className="mt-1 block text-xs font-normal text-tinta-suave">
-              De {LIMITES.senha_min} a {LIMITES.senha_max} caracteres.
+              {t("dicaSenha", { min: LIMITES.senha_min, max: LIMITES.senha_max })}
             </span>
             {erroDoCampo("password")}
           </label>
@@ -244,14 +244,14 @@ export default function CadastroPage() {
             disabled={enviando}
             className="min-h-11 w-full cursor-pointer rounded-full bg-destaque px-5 text-sm font-bold text-papel transition-[filter] duration-150 hover:brightness-110 disabled:cursor-wait disabled:opacity-50"
           >
-            {enviando ? "criando conta..." : "Criar conta"}
+            {enviando ? t("criando") : t("criarConta")}
           </button>
         </form>
 
         <p className="text-center text-sm text-gravura/80">
-          Já tem conta?{" "}
+          {t("jaTem")}{" "}
           <Link href="/login" className="font-semibold text-gravura underline-offset-4 hover:underline focus-visible:outline-gravura">
-            Entre
+            {t("entre")}
           </Link>
         </p>
       </div>

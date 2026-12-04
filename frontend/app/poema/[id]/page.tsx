@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
@@ -24,13 +25,18 @@ import { buscarPoema, formatarDataEHora, mensagemDeFalha, temToken, type Post } 
 // com menos espaço em cima.
 const MARGEM_DO_POEMA = "px-(--margem-da-folha) pt-2 pb-4 lg:pt-4";
 // O título alinhado ao poema: com o px-4 do cabeçalho, a margem lateral do livro.
-const topo = (
-  <div className="px-(--recuo-da-folha)">
-    <CabecalhoPagina titulo="Poema" comoTitulo={false} voltar />
-  </div>
-);
+function Topo() {
+  const t = useTranslations("PoemaPagina");
+  return (
+    <div className="px-(--recuo-da-folha)">
+      <CabecalhoPagina titulo={t("poema")} comoTitulo={false} voltar />
+    </div>
+  );
+}
+const topo = <Topo />;
 
 export default function PoemaPage() {
+  const t = useTranslations("PoemaPagina");
   const router = useRouter();
   const id = Number(useParams<{ id: string }>().id);
   const [poema, setPoema] = useState<Post | null>(null);
@@ -45,7 +51,7 @@ export default function PoemaPage() {
       setPoema(await buscarPoema(id));
       setErro(null);
     } catch (e) {
-      setErro(mensagemDeFalha(e, "não deu para carregar o poema"));
+      setErro(mensagemDeFalha(e, t("falha")));
       return;
     }
     carregarMarcas();
@@ -66,7 +72,7 @@ export default function PoemaPage() {
         folhas={[
           {
             chave: "carregando",
-            rotulo: erro ?? "carregando o poema",
+            rotulo: erro ?? t("carregando"),
             esquerda: (
               <>
                 {topo}
@@ -92,13 +98,13 @@ export default function PoemaPage() {
   return (
     <CadernoFolhas
       key={poema.id}
-      anterior="voltar ao poema"
-      proxima="ver ações e comentários"
+      anterior={t("voltar")}
+      proxima={t("verAcoes")}
       folhas={[
         {
           chave: `poema-${poema.id}`,
           rotulo: rotuloDoPoema(poema),
-          rotuloDaDireita: "ações e comentários",
+          rotuloDaDireita: t("acoesEComentarios"),
           esquerda: (
             <div className="surgir">
               {topo}
@@ -176,6 +182,7 @@ function PaginaDoPoema({ poema, critica }: { poema: Post; critica: CriticaAncora
 // da importação, não a da obra: no lugar dela, o ano e a obra ("1912 · Eu"),
 // quando houver.
 function DataDoPoema({ poema }: { poema: Post }) {
+  const t = useTranslations("PoemaPagina");
   const classe = "mt-3 text-[0.8125rem] text-tinta-suave";
   if (poema.autor.consagrado) {
     const origem = [poema.ano, poema.obra].filter(Boolean).join(" · ");
@@ -183,7 +190,10 @@ function DataDoPoema({ poema }: { poema: Post }) {
   }
   return (
     <p className={classe}>
-      publicado em <time dateTime={poema.created_at}>{formatarDataEHora(poema.created_at)}</time>
+      {t.rich("publicadoEm", {
+        data: formatarDataEHora(poema.created_at),
+        t: (c) => <time dateTime={poema.created_at}>{c}</time>,
+      })}
     </p>
   );
 }

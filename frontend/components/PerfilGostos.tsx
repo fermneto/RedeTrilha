@@ -8,6 +8,7 @@
 // preferências): o bloco não aparece; no próprio perfil, fica o convite para
 // marcar os gostos. No próprio perfil com gostos, o link para editar.
 
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { Fragment, useEffect, useState } from "react";
 
@@ -33,6 +34,7 @@ type Props = { username: string; proprio: boolean };
 const LINK_DA_FORMA = "underline decoration-borda underline-offset-4 hover:text-destaque hover:decoration-destaque";
 
 export function PerfilGostos({ username, proprio }: Props) {
+  const t = useTranslations("Gostos");
   const [gostos, setGostos] = useState<Gostos | null>(null);
 
   useEffect(() => {
@@ -67,7 +69,7 @@ export function PerfilGostos({ username, proprio }: Props) {
           href={preferencias}
           className="inline-flex min-h-11 items-center text-tinta-suave underline-offset-4 hover:text-destaque hover:underline"
         >
-          marcar seus gostos
+          {t("marcar")}
         </Link>
       </p>
     ) : null;
@@ -76,27 +78,27 @@ export function PerfilGostos({ username, proprio }: Props) {
     <section aria-labelledby="gostos-do-perfil" className="surgir border-t border-borda pt-4">
       <div className="flex items-baseline justify-between gap-3">
         <h2 id="gostos-do-perfil" className="font-serifada text-lg">
-          Gostos
+          {t("titulo")}
         </h2>
         {proprio && (
           <Link
             href={preferencias}
             className="-my-3 inline-flex min-h-11 items-center text-sm text-tinta-suave underline-offset-4 hover:text-destaque hover:underline"
           >
-            Editar gostos
+            {t("editar")}
           </Link>
         )}
       </div>
       <dl className="mt-2 grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-1.5">
         {gostos.escolas.length > 0 && (
           <>
-            <dt className="text-sm text-tinta-suave">escolas</dt>
+            <dt className="text-sm text-tinta-suave">{t("escolas")}</dt>
             <dd className="font-serifada break-words">{gostos.escolas.join(" · ")}</dd>
           </>
         )}
         {gostos.formas.length > 0 && (
           <>
-            <dt className="text-sm text-tinta-suave">formas</dt>
+            <dt className="text-sm text-tinta-suave">{t("formas")}</dt>
             <dd className="font-serifada break-words">
               {gostos.formas.map((f, i) => (
                 <Fragment key={f.codigo}>
@@ -111,7 +113,7 @@ export function PerfilGostos({ username, proprio }: Props) {
         )}
         {gostos.lugar && (
           <>
-            <dt className="text-sm text-tinta-suave">de</dt>
+            <dt className="text-sm text-tinta-suave">{t("de")}</dt>
             <dd className="font-serifada break-words">{gostos.lugar}</dd>
           </>
         )}

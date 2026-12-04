@@ -18,6 +18,7 @@
 // em branco entre elas), o autor de cada estrofe vem embaixo do último verso dela
 // (`rodape`) e não há "citar estes versos" (a citação cita poemas).
 
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { type ReactNode, useEffect, useRef } from "react";
 
@@ -84,6 +85,7 @@ export function VersosComentaveis({
   aoFiltrar,
   selecaoPedida = null,
 }: Props) {
+  const t = useTranslations("Versos");
   const versos = versosDoPoema(texto);
   const numeros = numerosDosVersos(textoSemMarcas(texto));
   const lista = useRef<HTMLOListElement>(null);
@@ -152,8 +154,7 @@ export function VersosComentaveis({
   return (
     <div ref={corpo} className={comTitulo ? "mt-2" : "mt-1"}>
       <p className="sr-only">
-        Para {citar === null ? "comentar" : "comentar ou citar"} versos, selecione o texto deles, ou ative o número do primeiro verso e
-        depois o do último.
+        {t("instrucao", { citar: String(citar !== null) })}
       </p>
       <ol ref={lista} className="poema-corpo">
         {versos.map((linha, i) => {
@@ -180,7 +181,7 @@ export function VersosComentaveis({
                       aoSelecionar(selecionarVerso(selecao, n));
                     }}
                     aria-pressed={selecionado(n)}
-                    aria-label={`verso ${numero}`}
+                    aria-label={t("verso", { n: numero ?? 0 })}
                     className={`min-w-8 cursor-pointer rounded px-1 font-sans text-xs tabular-nums hover:text-destaque ${
                       selecionado(n) ? "font-semibold text-destaque" : "text-tinta-suave/60"
                     }`}
@@ -197,8 +198,8 @@ export function VersosComentaveis({
                 <button
                   type="button"
                   onClick={() => aoFiltrar(n)}
-                  aria-label={`ver ${marca === 1 ? "o comentário" : `os ${marca} comentários`} sobre o verso ${numero}`}
-                  title={`comentários sobre o verso ${numero}`}
+                  aria-label={t("verComentarios", { marca, n: numero ?? 0 })}
+                  title={t("comentariosSobre", { n: numero ?? 0 })}
                   className="inline-flex shrink-0 cursor-pointer items-center gap-0.5 rounded-full select-none px-1.5 font-sans text-xs text-tinta-suave tabular-nums hover:bg-destaque/10 hover:text-destaque"
                 >
                   <IconeComentar className="h-3.5 w-3.5" />
@@ -214,7 +215,7 @@ export function VersosComentaveis({
         // ela, a dos versos) antes do clique chegar ao botão.
         <div
           role="group"
-          aria-label="versos selecionados"
+          aria-label={t("selecionados")}
           onMouseDown={(e) => e.preventDefault()}
           className={CLASSE_DA_BARRA_DE_VERSOS}
         >
@@ -227,11 +228,11 @@ export function VersosComentaveis({
             }}
             className={acao}
           >
-            comentar estes versos
+            {t("comentar")}
           </button>
           {citar !== null && (
             <Link href={caminhoDeCitarVersos(citar, trechoDosVersos(texto, selecao))} className={acao}>
-              citar estes versos
+              {t("citar")}
             </Link>
           )}
           <button
@@ -242,7 +243,7 @@ export function VersosComentaveis({
             }}
             className={`${acao} text-tinta-suave`}
           >
-            limpar
+            {t("limpar")}
           </button>
         </div>
       )}

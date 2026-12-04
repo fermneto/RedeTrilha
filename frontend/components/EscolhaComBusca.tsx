@@ -14,6 +14,7 @@
 // celular e o recorte da página do livro. A parte pura (filtro e lado da lista)
 // fica em lib/escolhaComBusca.ts.
 
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 import { IconeAbrirLista } from "@/components/icones/IconeAbrirLista";
@@ -44,6 +45,7 @@ type Props = {
 const FOLGA = 12;
 
 export function EscolhaComBusca({ rotulo, opcoes, valor, aoEscolher, singular, plural, comBusca = true }: Props) {
+  const t = useTranslations("Escolha");
   const idCampo = useId();
   const idLista = useId();
   const raiz = useRef<HTMLDivElement>(null);
@@ -184,7 +186,7 @@ export function EscolhaComBusca({ rotulo, opcoes, valor, aoEscolher, singular, p
     !aberta || busca === null
       ? ""
       : nenhuma
-        ? `nenhum ${singular}`
+        ? t("nenhum", { singular })
         : `${quantas} ${noPlural(quantas, singular, plural)}`;
 
   return (
@@ -216,7 +218,7 @@ export function EscolhaComBusca({ rotulo, opcoes, valor, aoEscolher, singular, p
           onClick={() => !aberta && abrir()}
           onBlur={fechar}
           onKeyDown={teclar}
-          placeholder={comBusca ? `procurar ${singular}` : undefined}
+          placeholder={comBusca ? t("procurar", { singular }) : undefined}
           autoComplete="off"
           autoCapitalize="none"
           spellCheck={false}
@@ -227,7 +229,7 @@ export function EscolhaComBusca({ rotulo, opcoes, valor, aoEscolher, singular, p
         <button
           type="button"
           tabIndex={-1}
-          aria-label={`lista de ${plural}`}
+          aria-label={t("lista", { plural })}
           aria-expanded={aberta}
           aria-controls={idLista}
           // Não tira o foco do campo (senão o blur fecharia a lista antes do clique).
@@ -280,7 +282,7 @@ export function EscolhaComBusca({ rotulo, opcoes, valor, aoEscolher, singular, p
         </ul>
         {nenhuma && (
           <p className="px-3 py-3 text-sm text-tinta-suave">
-            Nenhum {singular} com “{termo}”.
+            {t("nenhumCom", { singular, termo })}
           </p>
         )}
       </div>

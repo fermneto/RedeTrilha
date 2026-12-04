@@ -3,13 +3,13 @@
 // Explorar): cada linha leva ao detalhe, com nome, descrição, quantos poemas, o
 // selo "privada" e, no Explorar, quem reuniu.
 
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { AvisoDeErro } from "@/components/AvisoDeErro";
 import { EsqueletoDeAntologias } from "@/components/Esqueleto";
 import { mensagemDeFalha, type Antologia, type Page } from "@/lib/api";
-import { noPlural } from "@/lib/numeros";
 
 type Props = {
   // Busca uma página a partir do offset. Para trocar de lista, remonte com outra `key`.
@@ -21,6 +21,7 @@ type Props = {
 };
 
 export function AntologiaLista({ buscar, vazio, comDono = false }: Props) {
+  const t = useTranslations("Antologia");
   const [antologias, setAntologias] = useState<Antologia[]>([]);
   const [total, setTotal] = useState<number | null>(null);
   const [carregando, setCarregando] = useState(false);
@@ -38,7 +39,7 @@ export function AntologiaLista({ buscar, vazio, comDono = false }: Props) {
         setTotal(pagina.total);
         setErro(null);
       } catch (e) {
-        setErro(mensagemDeFalha(e, "não deu para carregar as antologias"));
+        setErro(mensagemDeFalha(e, t("falhaCarregar")));
       } finally {
         setCarregando(false);
       }
@@ -62,7 +63,7 @@ export function AntologiaLista({ buscar, vazio, comDono = false }: Props) {
             onClick={() => carregar(antologias.length)}
             className="mt-1 min-h-11 cursor-pointer underline"
           >
-            tentar de novo
+            {t("tentarDeNovo")}
           </button>
         </AvisoDeErro>
       )}
@@ -88,7 +89,7 @@ export function AntologiaLista({ buscar, vazio, comDono = false }: Props) {
             onClick={() => carregar(antologias.length)}
             className="min-h-11 cursor-pointer text-sm text-tinta-suave underline hover:text-tinta"
           >
-            carregar mais antologias
+            {t("carregarMais")}
           </button>
         </div>
       )}
@@ -99,6 +100,7 @@ export function AntologiaLista({ buscar, vazio, comDono = false }: Props) {
 // Como a lombada de um livro na estante: o nome em serifa, quantos poemas
 // alinhado à direita (fácil de varrer de cima a baixo) e a descrição por baixo.
 function AntologiaItem({ antologia, comDono }: { antologia: Antologia; comDono: boolean }) {
+  const t = useTranslations("Antologia");
   return (
     <Link href={`/antologias/${antologia.id}`} className="realce group block px-4 py-4">
       <span className="flex items-baseline gap-3">
@@ -113,12 +115,12 @@ function AntologiaItem({ antologia, comDono }: { antologia: Antologia; comDono: 
           )}
         </span>
         <span className="shrink-0 text-[0.8125rem] text-tinta-suave tabular-nums">
-          {antologia.qtd === 0 ? "vazia" : `${antologia.qtd} ${noPlural(antologia.qtd, "poema", "poemas")}`}
+          {antologia.qtd === 0 ? t("vazia") : t("nPoemas", { n: antologia.qtd })}
         </span>
       </span>
       {comDono && (
         <span className="mt-0.5 block truncate text-sm text-tinta-suave">
-          reunida por <span className="font-semibold text-tinta">{antologia.dono.name}</span>
+          {t.rich("reunidaPor", { nome: antologia.dono.name, b: (c) => <span className="font-semibold text-tinta">{c}</span> })}
         </span>
       )}
       {antologia.descricao && (
@@ -132,9 +134,10 @@ function AntologiaItem({ antologia, comDono }: { antologia: Antologia; comDono: 
 
 // Etiqueta da antologia privada (só o dono a vê, então só ele vê a etiqueta).
 export function SeloPrivada() {
+  const t = useTranslations("Antologia");
   return (
     <span className="rounded-full border border-borda px-2 text-xs leading-5 text-tinta-suave">
-      privada
+      {t("privada")}
     </span>
   );
 }

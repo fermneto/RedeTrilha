@@ -4,6 +4,7 @@
 // consagrados não recebem mensagens), escrever algo se quiser e enviar. O poema (ou
 // a renga) vai na mensagem como um card. Fecha com Esc (o foco volta ao botão) ou clique fora.
 
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 
@@ -30,6 +31,7 @@ type Props = {
 };
 
 export function EnviarPorMensagem({ alvo, classeBotao, classeCirculo, classeIcone }: Props) {
+  const t = useTranslations("Enviar");
   const [aberto, setAberto] = useState(false);
   const caixa = useRef<HTMLDivElement>(null);
   const botao = useRef<HTMLButtonElement>(null);
@@ -61,8 +63,8 @@ export function EnviarPorMensagem({ alvo, classeBotao, classeCirculo, classeIcon
         aria-expanded={aberto}
         aria-haspopup="dialog"
         aria-controls={aberto ? idPopover : undefined}
-        aria-label="enviar por mensagem"
-        title="enviar por mensagem"
+        aria-label={t("rotulo")}
+        title={t("rotulo")}
         className={`${classeBotao} ${aberto ? "text-destaque" : ""}`}
       >
         <span className={classeCirculo}>
@@ -75,6 +77,7 @@ export function EnviarPorMensagem({ alvo, classeBotao, classeCirculo, classeIcon
 }
 
 function Popover({ id, alvo }: { id: string; alvo: Alvo }) {
+  const t = useTranslations("Enviar");
   const [recentes, setRecentes] = useState<User[] | null>(null);
   const [busca, setBusca] = useState("");
   const [achados, setAchados] = useState<User[] | null>(null);
@@ -105,7 +108,7 @@ function Popover({ id, alvo }: { id: string; alvo: Alvo }) {
     const espera = setTimeout(() => {
       buscarQuemRecebeMensagem(termo)
         .then((p) => vivo && setAchados(p.items))
-        .catch((e) => vivo && setErro(mensagemDeFalha(e, "não deu para buscar")));
+        .catch((e) => vivo && setErro(mensagemDeFalha(e, t("falhaBuscar"))));
     }, 250);
     return () => {
       vivo = false;
@@ -129,7 +132,7 @@ function Popover({ id, alvo }: { id: string; alvo: Alvo }) {
       await enviarMensagem(conversa.id, texto, alvo);
       setEnviado({ conversaId: conversa.id, username: para.username });
     } catch (err) {
-      setErro(mensagemDeFalha(err, "não deu para enviar"));
+      setErro(mensagemDeFalha(err, t("falhaEnviar")));
     } finally {
       setEnviando(false);
     }
@@ -144,14 +147,14 @@ function Popover({ id, alvo }: { id: string; alvo: Alvo }) {
       className="absolute right-0 bottom-full z-20 mb-1 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-borda bg-papel-alto p-2 text-sm text-tinta shadow-[0_4px_24px_-6px_rgb(0_0_0/0.2)]"
     >
       <p id={idTitulo} className="px-2 pt-1 pb-2 font-bold">
-        Enviar por mensagem
+        {t("titulo")}
       </p>
 
       {enviado ? (
         <p role="status" className="px-2 pb-2">
-          Enviado para @{enviado.username}.{" "}
+          {t("enviadoPara", { username: enviado.username })}{" "}
           <Link href={`/mensagens/${enviado.conversaId}`} className="font-semibold text-destaque hover:underline">
-            abrir conversa
+            {t("abrirConversa")}
           </Link>
         </p>
       ) : para ? (
@@ -159,14 +162,14 @@ function Popover({ id, alvo }: { id: string; alvo: Alvo }) {
           <p className="flex items-center gap-2">
             <Avatar usuario={para} tamanho="p" />
             <span className="min-w-0 flex-1 truncate">
-              Para <span className="font-semibold">@{para.username}</span>
+              {t.rich("para", { username: para.username, b: (c) => <span className="font-semibold">{c}</span> })}
             </span>
             <button type="button" onClick={() => setPara(null)} className="realce min-h-9 cursor-pointer rounded-full px-2 text-xs">
-              trocar
+              {t("trocar")}
             </button>
           </p>
           <label className="block text-xs text-tinta-suave">
-            Escreva algo (opcional)
+            {t("escreva")}
             <textarea
               ref={campoTexto}
               value={texto}
@@ -181,31 +184,29 @@ function Popover({ id, alvo }: { id: string; alvo: Alvo }) {
             disabled={enviando}
             className="min-h-10 cursor-pointer rounded-full bg-destaque px-4 text-xs font-bold text-papel transition-[filter] duration-150 hover:brightness-110 disabled:cursor-wait disabled:opacity-50"
           >
-            {enviando ? "enviando..." : alvo.tipo === "poema" ? "enviar o poema" : "enviar a renga"}
+            {enviando ? t("enviando") : alvo.tipo === "poema" ? t("enviarPoema") : t("enviarRenga")}
           </button>
         </form>
       ) : (
         <>
           <label className="block px-2 pb-2">
-            <span className="sr-only">Buscar pessoa por nome ou @</span>
+            <span className="sr-only">{t("buscarPessoa")}</span>
             <input
               ref={campoBusca}
               type="search"
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
-              placeholder="Buscar por nome ou @"
+              placeholder={t("buscarPlaceholder")}
               className="w-full rounded-full border border-borda bg-papel px-3 py-2 text-sm focus:border-destaque focus:ring-2 focus:ring-destaque/25 focus:outline-none"
             />
           </label>
           {!achados && recentes && recentes.length > 0 && (
-            <p className="px-2 pb-1 text-xs text-tinta-suave">Conversas recentes</p>
+            <p className="px-2 pb-1 text-xs text-tinta-suave">{t("recentes")}</p>
           )}
           {pessoas === null && <EsqueletoDoMenu quantos={3} com="avatar" />}
           {pessoas !== null && pessoas.length === 0 && (
             <p className="px-2 py-2 text-tinta-suave">
-              {achados
-                ? "Ninguém com esse nome."
-                : `Busque alguém para mandar ${alvo.tipo === "poema" ? "o poema" : "a renga"}.`}
+              {achados ? t("ninguem") : t("busqueAlguem", { tipo: alvo.tipo })}
             </p>
           )}
           {pessoas && pessoas.length > 0 && (

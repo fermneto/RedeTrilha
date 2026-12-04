@@ -4,6 +4,7 @@
 // renga) e "+ nova antologia".
 // Fecha com Esc (o foco volta ao botão), clique fora ou quando o foco sai dele.
 
+import { useTranslations } from "next-intl";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 import { SwitchPublica } from "@/components/AntologiaFormulario";
@@ -19,7 +20,6 @@ import {
   type Alvo,
   type AntologiaMarcada,
 } from "@/lib/api";
-import { noPlural } from "@/lib/numeros";
 import { abrirParaCima, faixaVisivel, type Faixa } from "@/lib/popover";
 import { LIMITES } from "@/lib/vocabulario";
 
@@ -50,6 +50,7 @@ type Props = {
 };
 
 export function AntologiaSeletor({ alvo, classeBotao, classeCirculo, classeIcone }: Props) {
+  const t = useTranslations("Antologia");
   const [aberto, setAberto] = useState(false);
   const caixa = useRef<HTMLDivElement>(null);
   const botao = useRef<HTMLButtonElement>(null);
@@ -83,8 +84,8 @@ export function AntologiaSeletor({ alvo, classeBotao, classeCirculo, classeIcone
         aria-expanded={aberto}
         aria-haspopup="dialog"
         aria-controls={aberto ? idPopover : undefined}
-        aria-label="adicionar à antologia"
-        title="adicionar à antologia"
+        aria-label={t("adicionar")}
+        title={t("adicionar")}
         className={`${classeBotao} ${aberto ? "text-destaque" : ""}`}
       >
         <span className={classeCirculo}>
@@ -108,7 +109,7 @@ function faixaDoPopover(painel: HTMLElement, base: number): Faixa {
   while (rolagem && !/(auto|scroll)/.test(getComputedStyle(rolagem).overflowY)) rolagem = rolagem.parentElement;
   const caixa = rolagem?.getBoundingClientRect();
   const cobertas: number[] = [];
-  const barra = document.querySelector<HTMLElement>('nav[aria-label="Principal"]');
+  const barra = document.querySelector<HTMLElement>('nav[data-nav="principal"]');
   if (barra && getComputedStyle(barra).position === "fixed") cobertas.push(barra.getBoundingClientRect().top);
   const pe = (rolagem ?? document).querySelector<HTMLElement>(".pe-da-conversa");
   if (pe) cobertas.push(pe.getBoundingClientRect().top);
@@ -116,6 +117,7 @@ function faixaDoPopover(painel: HTMLElement, base: number): Faixa {
 }
 
 function Popover({ id, alvo }: { id: string; alvo: Alvo }) {
+  const t = useTranslations("Antologia");
   const [linhas, setLinhas] = useState<Linha[] | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [criando, setCriando] = useState(false);
@@ -143,7 +145,7 @@ function Popover({ id, alvo }: { id: string; alvo: Alvo }) {
     let vivo = true;
     listarMinhasAntologiasMarcando({ tipo, id: alvoId })
       .then((pagina) => vivo && setLinhas(pagina.items))
-      .catch((e) => vivo && setErro(mensagemDeFalha(e, "não deu para carregar as antologias")));
+      .catch((e) => vivo && setErro(mensagemDeFalha(e, t("falhaCarregar"))));
     return () => {
       vivo = false;
     };
@@ -192,7 +194,7 @@ function Popover({ id, alvo }: { id: string; alvo: Alvo }) {
       avisarMudanca({ antologiaId: linha.id, alvo, contem: novo });
     } catch (e) {
       trocar(!novo);
-      setErro(mensagemDeFalha(e, "não deu para mudar a antologia"));
+      setErro(mensagemDeFalha(e, t("falhaMudar")));
     }
   }
 
@@ -200,7 +202,7 @@ function Popover({ id, alvo }: { id: string; alvo: Alvo }) {
   async function criar(e: React.FormEvent) {
     e.preventDefault();
     if (!nome.trim()) {
-      setErro("a antologia precisa de um nome");
+      setErro(t("precisaNome"));
       campoNome.current?.focus();
       return;
     }
@@ -215,7 +217,7 @@ function Popover({ id, alvo }: { id: string; alvo: Alvo }) {
       setCriando(false);
       focar("input[type=checkbox]");
     } catch (err) {
-      setErro(mensagemDeFalha(err, "não deu para criar a antologia"));
+      setErro(mensagemDeFalha(err, t("falhaCriar")));
     } finally {
       setEnviando(false);
     }
@@ -231,13 +233,13 @@ function Popover({ id, alvo }: { id: string; alvo: Alvo }) {
       className={`absolute right-0 z-20 ${paraCima ? "bottom-full mb-1" : "top-full mt-1"} w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-borda bg-papel-alto p-2 text-sm text-tinta shadow-lg focus:outline-none`}
     >
       <p id={idTitulo} className="px-2 pt-1 pb-2 font-bold">
-        Adicionar à antologia
+        {t("adicionarTitulo")}
       </p>
 
       {linhas === null && !erro && <EsqueletoDoMenu quantos={2} com="caixa" />}
 
       {linhas !== null && linhas.length === 0 && !criando && (
-        <p className="px-2 py-1 text-tinta-suave">Você ainda não tem antologias.</p>
+        <p className="px-2 py-1 text-tinta-suave">{t("semAntologias")}</p>
       )}
 
       {linhas !== null && linhas.length > 0 && (
@@ -256,7 +258,7 @@ function Popover({ id, alvo }: { id: string; alvo: Alvo }) {
                 <span className="shrink-0 text-xs text-tinta-suave tabular-nums">
                   <span className="sr-only">, </span>
                   {l.qtd}
-                  <span className="sr-only"> {noPlural(l.qtd, "poema", "poemas")}</span>
+                  <span className="sr-only"> {t("nPoemasSr", { n: l.qtd })}</span>
                 </span>
               </label>
             </li>
@@ -274,7 +276,7 @@ function Popover({ id, alvo }: { id: string; alvo: Alvo }) {
         {criando ? (
           <form onSubmit={criar} noValidate className="space-y-2 p-2">
             <label className="block text-xs text-tinta-suave">
-              Nome da nova antologia
+              {t("nomeNova")}
               <input
                 ref={campoNome}
                 value={nome}
@@ -288,10 +290,10 @@ function Popover({ id, alvo }: { id: string; alvo: Alvo }) {
               <span className="text-xs">
                 {/* Rótulo fixo: o leitor de tela anuncia "Pública, ligado/desligado". */}
                 <label htmlFor={idSwitch} className="cursor-pointer font-semibold">
-                  Pública
+                  {t("publica")}
                 </label>
                 <span className="block text-tinta-suave" aria-live="polite">
-                  {publica ? "Aparece no seu perfil." : "Privada: só você vê."}
+                  {publica ? t("apareceNoPerfil") : t("privadaSoVoce")}
                 </span>
               </span>
               <SwitchPublica id={idSwitch} publica={publica} aoMudar={setPublica} />
@@ -302,14 +304,14 @@ function Popover({ id, alvo }: { id: string; alvo: Alvo }) {
                 disabled={enviando}
                 className="min-h-10 cursor-pointer rounded-full bg-destaque px-4 text-xs font-bold text-papel transition-[filter] duration-150 hover:brightness-110 disabled:cursor-wait disabled:opacity-50"
               >
-                {enviando ? "criando..." : "criar e adicionar"}
+                {enviando ? t("criando") : t("criarEAdicionar")}
               </button>
               <button
                 type="button"
                 onClick={fecharCriacao}
                 className="realce min-h-10 cursor-pointer rounded-full px-3 text-xs"
               >
-                cancelar
+                {t("cancelar")}
               </button>
             </div>
           </form>
@@ -320,7 +322,7 @@ function Popover({ id, alvo }: { id: string; alvo: Alvo }) {
             onClick={abrirCriacao}
             className="realce flex min-h-11 w-full cursor-pointer items-center rounded-xl px-2 text-left font-semibold text-destaque"
           >
-            + nova antologia
+            {t("nova")}
           </button>
         )}
       </div>

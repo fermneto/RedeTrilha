@@ -21,6 +21,7 @@
 // Cada folha que aparece na tela vai para o backend como "já vista"
 // (`marcarVistosNoFeed`), em lotes, para as próximas sessões a pularem.
 
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
@@ -74,6 +75,7 @@ export function useFeedPorCursor(
   folga: number,
   euId: number | null,
 ) {
+  const t = useTranslations("Lista");
   const [estado, setEstado] = useState<EstadoDaAba>(() => sessaoAtual().abas[aba] ?? abaVazia());
   const [vistos, setVistos] = useState(() => sessaoAtual().vistos);
   const [erro, setErro] = useState<string | null>(null);
@@ -130,7 +132,7 @@ export function useFeedPorCursor(
         };
       });
     } catch (e) {
-      setErro(mensagemDeFalha(e, "não deu para carregar os poemas"));
+      setErro(mensagemDeFalha(e, t("falha")));
     } finally {
       pedindo.current = false;
       // Re-render depois do pedido: se a página veio toda filtrada, o efeito abaixo pede outra.

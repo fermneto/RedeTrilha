@@ -1,6 +1,7 @@
 "use client";
 // Formulário inline do "Editar perfil": nome, bio e avatar_url (PATCH /usuarios/eu).
 
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { AvisoDeErro } from "@/components/AvisoDeErro";
@@ -14,10 +15,11 @@ type Props = {
 };
 
 export function PerfilEdicao({ perfil, aoSalvar, aoCancelar }: Props) {
+  const t = useTranslations("PerfilEdicao");
   const [name, setName] = useState(perfil.name);
   const [bio, setBio] = useState(perfil.bio);
   const [avatarUrl, setAvatarUrl] = useState(perfil.avatar_url);
-  const { ocupado: salvando, erro, executar } = useAcaoAssincrona("não deu para salvar o perfil");
+  const { ocupado: salvando, erro, executar } = useAcaoAssincrona(t("falha"));
 
   async function salvar(e: React.FormEvent) {
     e.preventDefault();
@@ -29,7 +31,7 @@ export function PerfilEdicao({ perfil, aoSalvar, aoCancelar }: Props) {
   return (
     <form onSubmit={salvar} className="space-y-4 rounded-lg border border-borda bg-papel-alto p-6">
       <label className="block text-sm">
-        Nome
+        {t("nome")}
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -39,7 +41,7 @@ export function PerfilEdicao({ perfil, aoSalvar, aoCancelar }: Props) {
         />
       </label>
       <label className="block text-sm">
-        Bio
+        {t("bio")}
         <textarea
           value={bio}
           onChange={(e) => setBio(e.target.value)}
@@ -50,7 +52,7 @@ export function PerfilEdicao({ perfil, aoSalvar, aoCancelar }: Props) {
         <span className="mt-1 block text-xs text-tinta-suave">{bio.length}/1000</span>
       </label>
       <label className="block text-sm">
-        Endereço da foto (avatar_url)
+        {t("avatar")}
         <input
           type="url"
           value={avatarUrl}
@@ -69,7 +71,7 @@ export function PerfilEdicao({ perfil, aoSalvar, aoCancelar }: Props) {
           disabled={salvando}
           className="cursor-pointer rounded bg-tinta px-4 py-2 text-sm text-papel disabled:opacity-50"
         >
-          {salvando ? "salvando..." : "Salvar"}
+          {salvando ? t("salvando") : t("salvar")}
         </button>
         <button
           type="button"
@@ -77,7 +79,7 @@ export function PerfilEdicao({ perfil, aoSalvar, aoCancelar }: Props) {
           disabled={salvando}
           className="cursor-pointer rounded border border-borda px-4 py-2 text-sm disabled:opacity-50"
         >
-          Cancelar
+          {t("cancelar")}
         </button>
       </div>
     </form>

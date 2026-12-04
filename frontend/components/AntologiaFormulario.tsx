@@ -2,6 +2,7 @@
 // Formulário inline da antologia: nome, descrição e o switch Pública/Privada.
 // O mesmo serve para criar (em /antologias/nova) e para editar (no detalhe).
 
+import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { AvisoDeErro } from "@/components/AvisoDeErro";
@@ -17,6 +18,7 @@ type Props = {
 };
 
 export function AntologiaFormulario({ inicial, textoDoBotao, aoEnviar, aoCancelar }: Props) {
+  const t = useTranslations("Antologia");
   const [nome, setNome] = useState(inicial?.nome ?? "");
   const [descricao, setDescricao] = useState(inicial?.descricao ?? "");
   const [publica, setPublica] = useState(inicial?.publica ?? true);
@@ -36,7 +38,7 @@ export function AntologiaFormulario({ inicial, textoDoBotao, aoEnviar, aoCancela
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
     if (!nome.trim()) {
-      setErroDoNome("a antologia precisa de um nome");
+      setErroDoNome(t("precisaNome"));
       campoNome.current?.focus();
       return;
     }
@@ -48,7 +50,7 @@ export function AntologiaFormulario({ inicial, textoDoBotao, aoEnviar, aoCancela
       await aoEnviar({ nome, descricao: descricao.trim() ? descricao : null, publica });
     } catch (err) {
       if (err instanceof ErroDaApi && err.campos.nome) setErroDoNome(err.campos.nome);
-      else setErro(mensagemDeFalha(err, "não deu para salvar a antologia"));
+      else setErro(mensagemDeFalha(err, t("falhaSalvar")));
       setEnviando(false);
     }
   }
@@ -67,14 +69,14 @@ export function AntologiaFormulario({ inicial, textoDoBotao, aoEnviar, aoCancela
       className="space-y-4 rounded-2xl border border-borda bg-papel-alto p-4"
     >
       <label className="block text-sm font-semibold">
-        Nome
+        {t("nome")}
         <input
           ref={campoNome}
           value={nome}
           onChange={(e) => setNome(e.target.value)}
           required
           maxLength={LIMITES.antologia_nome_max}
-          placeholder="Poemas de chuva"
+          placeholder={t("nomePlaceholder")}
           aria-invalid={erroDoNome !== null}
           aria-describedby={erroDoNome ? idErroNome : undefined}
           className={`${campo} mt-1 font-normal`}
@@ -87,13 +89,13 @@ export function AntologiaFormulario({ inicial, textoDoBotao, aoEnviar, aoCancela
       </label>
 
       <label className="block text-sm font-semibold">
-        Descrição <span className="font-normal text-tinta-suave">(opcional)</span>
+        {t("descricao")} <span className="font-normal text-tinta-suave">{t("opcional")}</span>
         <textarea
           value={descricao}
           onChange={(e) => setDescricao(e.target.value)}
           maxLength={LIMITES.antologia_descricao_max}
           rows={3}
-          placeholder="Para ler na marquise, esperando a chuva passar."
+          placeholder={t("descricaoPlaceholder")}
           aria-describedby={idContador}
           className={`${campo} mt-1 resize-y font-normal`}
         />
@@ -106,10 +108,10 @@ export function AntologiaFormulario({ inicial, textoDoBotao, aoEnviar, aoCancela
         <div className="text-sm">
           {/* Rótulo fixo: o leitor de tela anuncia "Pública, ligado/desligado". */}
           <label htmlFor={idSwitch} className="cursor-pointer font-semibold">
-            Pública
+            {t("publica")}
           </label>
           <p className="text-xs text-tinta-suave" aria-live="polite">
-            {publica ? "Aparece no seu perfil, para todo mundo." : "Privada: só você vê."}
+            {publica ? t("apareceParaTodos") : t("privadaSoVoce")}
           </p>
         </div>
         <SwitchPublica id={idSwitch} publica={publica} aoMudar={setPublica} />
@@ -127,7 +129,7 @@ export function AntologiaFormulario({ inicial, textoDoBotao, aoEnviar, aoCancela
           disabled={enviando}
           className="min-h-11 cursor-pointer rounded-full bg-destaque px-5 text-sm font-bold text-papel transition-[filter] duration-150 hover:brightness-110 disabled:cursor-wait disabled:opacity-50"
         >
-          {enviando ? "salvando..." : textoDoBotao}
+          {enviando ? t("salvando") : textoDoBotao}
         </button>
         <button
           type="button"
@@ -135,7 +137,7 @@ export function AntologiaFormulario({ inicial, textoDoBotao, aoEnviar, aoCancela
           disabled={enviando}
           className="realce min-h-11 cursor-pointer rounded-full border border-borda px-5 text-sm disabled:opacity-50"
         >
-          Cancelar
+          {t("Cancelar")}
         </button>
       </div>
     </form>

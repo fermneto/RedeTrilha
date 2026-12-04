@@ -5,6 +5,7 @@
 // Botão com aria-expanded, foco no primeiro item ao abrir, Esc fecha e devolve o
 // foco ao botão, clique fora ou Tab para fora fecham.
 
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
@@ -18,6 +19,7 @@ const ITEM =
   "realce block w-full cursor-pointer px-4 py-3 text-left text-[0.9375rem] font-semibold focus-visible:outline-offset-[-2px]";
 
 export function MenuDoPerfil({ username }: { username: string }) {
+  const t = useTranslations("Menu");
   const router = useRouter();
   const fecharCapa = useFecharCapa();
   const [aberto, setAberto] = useState(false);
@@ -60,8 +62,8 @@ export function MenuDoPerfil({ username }: { username: string }) {
         onClick={() => setAberto((a) => !a)}
         aria-expanded={aberto}
         aria-controls={id}
-        aria-label="Ajustes da conta"
-        title="Ajustes da conta"
+        aria-label={t("ajustes")}
+        title={t("ajustes")}
         className="realce flex h-[2.375rem] w-[2.375rem] cursor-pointer items-center justify-center rounded border border-borda"
       >
         <IconeAjustes className="h-5 w-5" />
@@ -77,10 +79,10 @@ export function MenuDoPerfil({ username }: { username: string }) {
           onClick={() => setAberto(false)}
           className={ITEM}
         >
-          Preferências
+          {t("preferencias")}
         </Link>
         <button type="button" onClick={sair} className={ITEM}>
-          Sair de @{username}
+          {t("sair", { username })}
         </button>
       </div>
     </div>

@@ -3,6 +3,7 @@
 // (ConfirmacaoInline): vira "apagar o poema? sim / não". O aviso do que se perde
 // aparece só na confirmação.
 
+import { useTranslations } from "next-intl";
 import { ConfirmacaoInline } from "@/components/ConfirmacaoInline";
 import { useAcaoAssincrona } from "@/hooks/useAcaoAssincrona";
 import { apagarPoema } from "@/lib/api";
@@ -14,7 +15,8 @@ type Props = {
 };
 
 export function ApagarPoema({ postId, aoApagar }: Props) {
-  const { ocupado: apagando, erro, executar } = useAcaoAssincrona("não deu para apagar o poema");
+  const t = useTranslations("Apagar");
+  const { ocupado: apagando, erro, executar } = useAcaoAssincrona(t("falha"));
 
   const apagar = () =>
     executar(async () => {
@@ -26,15 +28,14 @@ export function ApagarPoema({ postId, aoApagar }: Props) {
     // Sem recuo próprio: o rótulo fica na margem da folha, no eixo da data acima.
     <div className="pb-3">
       <ConfirmacaoInline
-        pergunta="apagar o poema?"
-        rotulo={apagando ? "apagando..." : "apagar poema"}
+        pergunta={t("pergunta")}
+        rotulo={apagando ? t("apagando") : t("apagar")}
         classeDoBotao="min-h-11 cursor-pointer text-sm text-tinta-suave hover:text-tinta disabled:opacity-50"
         aoConfirmar={apagar}
         desabilitado={apagando}
       >
         <p className="text-xs">
-          O poema publicado não se edita: para corrigir, apague e publique de novo. Curtidas, comentários e
-          críticas nos versos, reposts e o lugar nas antologias vão junto; as citações ficam sem o original.
+          {t("aviso")}
         </p>
       </ConfirmacaoInline>
       {erro && <p className="mt-1 text-sm text-destaque">{erro}</p>}

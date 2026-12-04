@@ -62,6 +62,11 @@ export function textoExibido<T extends TextoTraduzido>(
 // O texto do botão: "Traduzir" na primeira vez, "ver original" com a tradução na
 // tela e "ver tradução" depois de voltar ao original.
 export function rotuloDoBotao(estado: EstadoDaTraducao<TextoTraduzido>): string {
+  if (typeof document !== "undefined" && document.documentElement.lang.startsWith("en")) {
+    if (estado.carregando) return "Translating…";
+    if (estado.mostrando) return "see original";
+    return estado.traducao ? "see translation" : "Translate";
+  }
   if (estado.carregando) return "Traduzindo…";
   if (estado.mostrando) return "ver original";
   return estado.traducao ? "ver tradução" : "Traduzir";

@@ -1,4 +1,8 @@
 import type { NextConfig } from "next";
+import createNextIntlPlugin from "next-intl/plugin";
+
+// A língua da interface vem de i18n/request.ts (cookie ou Accept-Language).
+const comIdiomas = createNextIntlPlugin("./i18n/request.ts");
 
 const nextConfig: NextConfig = {
   // As fontes do cartão de compartilhamento (lib/cartaoServidor.tsx) são lidas do
@@ -15,4 +19,4 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default comIdiomas(nextConfig);

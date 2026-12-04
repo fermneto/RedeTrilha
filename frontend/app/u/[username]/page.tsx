@@ -8,6 +8,7 @@
 // No caderno, a página da esquerda é a pessoa (o cabeçalho ou a edição) e a da
 // direita, o que ela escreveu e guardou, nas abas.
 
+import { useTranslations } from "next-intl";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
 
@@ -35,11 +36,11 @@ import {
 } from "@/lib/api";
 
 const ABAS = [
-  { valor: "poemas", rotulo: "Poemas" },
-  { valor: "antologias", rotulo: "Antologias" },
+  { valor: "poemas", rotulo: "poemas" },
+  { valor: "antologias", rotulo: "antologias" },
 ] as const;
 
-const ABAS_DO_DONO = [...ABAS, { valor: "rascunhos", rotulo: "Rascunhos" }] as const;
+const ABAS_DO_DONO = [...ABAS, { valor: "rascunhos", rotulo: "rascunhos" }] as const;
 
 type Aba = (typeof ABAS_DO_DONO)[number]["valor"];
 
@@ -58,6 +59,7 @@ export default function PerfilPage() {
 }
 
 function PerfilDoPoeta() {
+  const t = useTranslations("PerfilPagina");
   const router = useRouter();
   const username = decodeURIComponent(useParams<{ username: string }>().username);
   // A aba fica na URL (?aba=antologias, ?aba=rascunhos): o link direto abre nela.
@@ -87,7 +89,7 @@ function PerfilDoPoeta() {
         setMeuId(eu.id);
         setErro(null);
       })
-      .catch((e) => setErro(mensagemDeFalha(e, "não deu para carregar o perfil")));
+      .catch((e) => setErro(mensagemDeFalha(e, t("falha"))));
   }, [username, router]);
 
   const buscarPoemas = useCallback(
@@ -107,7 +109,7 @@ function PerfilDoPoeta() {
         folhas={[
           {
             chave: "carregando",
-            rotulo: erro ?? "carregando o perfil",
+            rotulo: erro ?? t("carregando"),
             esquerda: erro ? (
               <div className={MARGEM_DA_PAGINA}>
                 <AvisoDeErro>{erro}</AvisoDeErro>
@@ -158,10 +160,10 @@ function PerfilDoPoeta() {
     <div className="px-(--recuo-da-folha) pt-4 pb-6 lg:pt-8">
       <Abas
         key={username}
-        abas={proprio ? ABAS_DO_DONO : ABAS}
+        abas={(proprio ? ABAS_DO_DONO : ABAS).map((a) => ({ valor: a.valor, rotulo: t(a.rotulo) }))}
         atual={aba}
         aoMudar={trocarAba}
-        rotulo="Conteúdo do perfil"
+        rotulo={t("conteudo")}
       >
         {(valor) =>
           valor === "rascunhos" ? (
@@ -170,21 +172,21 @@ function PerfilDoPoeta() {
             <ListaDePoemas
               key={username}
               buscar={buscarPoemas}
-              textoDoFim="fim dos poemas"
+              textoDoFim={t("fim")}
               vazio={
                 proprio ? (
                   <div className="px-4 py-10 text-center">
-                    <p className="font-serifada text-lg">Nenhum poema ainda.</p>
-                    <p className="mt-1 text-sm text-tinta-suave">Seus poemas publicados aparecem aqui.</p>
+                    <p className="font-serifada text-lg">{t("nenhumPoema")}</p>
+                    <p className="mt-1 text-sm text-tinta-suave">{t("seusPoemas")}</p>
                     <Link
                       href="/escrever"
                       className="mt-4 inline-flex min-h-11 items-center rounded-full bg-destaque px-5 text-sm font-semibold text-papel transition-[filter] duration-150 hover:brightness-110"
                     >
-                      Começar a escrever
+                      {t("comecar")}
                     </Link>
                   </div>
                 ) : (
-                  <p className="px-4 py-10 text-center text-tinta-suave">Nenhum poema ainda.</p>
+                  <p className="px-4 py-10 text-center text-tinta-suave">{t("nenhumPoema")}</p>
                 )
               }
             />
@@ -195,20 +197,19 @@ function PerfilDoPoeta() {
               vazio={
                 proprio ? (
                   <div className="px-4 py-10 text-center">
-                    <p className="font-serifada text-lg">Nenhuma antologia ainda.</p>
+                    <p className="font-serifada text-lg">{t("nenhumaAntologia")}</p>
                     <p className="mt-1 text-sm text-tinta-suave">
-                      Reúna os poemas que você ama, como &ldquo;Poemas de chuva&rdquo; ou &ldquo;Para ler no
-                      ônibus&rdquo;.
+                      {t("reuna")}
                     </p>
                     <Link
                       href="/antologias/nova"
                       className="realce mt-4 inline-flex min-h-11 items-center rounded-full border border-borda px-5 text-sm font-semibold"
                     >
-                      Criar a primeira antologia
+                      {t("criarPrimeira")}
                     </Link>
                   </div>
                 ) : (
-                  <p className="px-4 py-10 text-center text-tinta-suave">Nenhuma antologia pública.</p>
+                  <p className="px-4 py-10 text-center text-tinta-suave">{t("nenhumaPublica")}</p>
                 )
               }
             />
@@ -221,13 +222,13 @@ function PerfilDoPoeta() {
   return (
     <CadernoFolhas
       key={username}
-      anterior="voltar a quem escreve"
-      proxima={`ver os poemas de ${perfil.name}`}
+      anterior={t("voltar")}
+      proxima={t("verPoemas", { nome: perfil.name })}
       folhas={[
         {
           chave: `perfil-${perfil.id}`,
           rotulo: perfil.name,
-          rotuloDaDireita: `poemas e antologias de ${perfil.name}`,
+          rotuloDaDireita: t("poemasEAntologias", { nome: perfil.name }),
           esquerda: pessoa,
           direita: bloqueei ? undefined : conteudo,
         },

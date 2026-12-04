@@ -3,6 +3,7 @@
 // entrar; depois do login volta para a página de onde a pessoa veio (?proximo=)
 // ou para o feed.
 
+import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 
@@ -20,9 +21,10 @@ export default function LoginPage() {
 
 function Login() {
   const destino = destinoSeguro(useSearchParams().get("proximo"));
+  const t = useTranslations("Entrada");
   return (
     <>
-      <title>Entrar · Verso</title>
+      <title>{t("tituloEntrar")}</title>
       <TelaDeEntrada destino={destino} focarAoAbrir />
     </>
   );

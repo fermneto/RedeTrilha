@@ -17,6 +17,7 @@
 // descobrem nas abas do Explorar; os rascunhos e as antologias próprias ficam no
 // perfil, e as Preferências e o "Sair", no menu do meu perfil (MenuDoPerfil).
 
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -29,7 +30,6 @@ import { IconeInicio } from "@/components/icones/IconeInicio";
 import { IconeMensagens } from "@/components/icones/IconeMensagens";
 import { IconePerfil } from "@/components/icones/IconePerfil";
 import type { PropsIcone } from "@/components/icones/Icone";
-import { noPlural } from "@/lib/numeros";
 import { recomecarFeed } from "@/lib/sessaoDoFeed";
 import {
   buscarEu,
@@ -51,10 +51,12 @@ type Marcador = {
 };
 
 // O rótulo lido pelo leitor de tela: "Mensagens, 3 não lidas", "Avisos, 1 novo".
-function rotuloComContador(rotulo: string, n: number): string {
-  if (n === 0) return rotulo;
-  if (rotulo === "Avisos") return `${rotulo}, ${n} ${noPlural(n, "novo", "novos")}`;
-  return `${rotulo}, ${n} ${noPlural(n, "não lida", "não lidas")}`;
+function useRotuloComContador(): (m: Marcador) => string {
+  const t = useTranslations("Nav");
+  return (m) => {
+    if (m.contador === 0) return m.rotulo;
+    return m.href === "/avisos" ? t("avisosNovos", { rotulo: m.rotulo, n: m.contador }) : t("naoLidas", { rotulo: m.rotulo, n: m.contador });
+  };
 }
 
 function useLombada(): { marcadores: Marcador[]; escrevendo: boolean; aoTocar: (href: string) => void } {
@@ -113,30 +115,31 @@ function useLombada(): { marcadores: Marcador[]; escrevendo: boolean; aoTocar: (
     };
   }, [logado, caminho]);
 
+  const t = useTranslations("Nav");
   const ativo = (href: string) => (href === "/" ? caminho === "/" : caminho.startsWith(href));
   const noPerfil = ativo("/perfil") || (eu !== null && caminho.startsWith(`/u/${encodeURIComponent(eu.username)}`));
 
   const marcadores: Marcador[] = [
-    { href: "/", rotulo: "Início", Icone: IconeInicio, atual: ativo("/"), contador: 0 },
-    { href: "/explorar", rotulo: "Explorar", Icone: IconeExplorar, atual: ativo("/explorar"), contador: 0 },
+    { href: "/", rotulo: t("inicio"), Icone: IconeInicio, atual: ativo("/"), contador: 0 },
+    { href: "/explorar", rotulo: t("explorar"), Icone: IconeExplorar, atual: ativo("/explorar"), contador: 0 },
   ];
   if (logado) {
     marcadores.push(
-      { href: "/avisos", rotulo: "Avisos", Icone: IconeAvisos, atual: ativo("/avisos"), contador: avisos },
-      { href: "/mensagens", rotulo: "Mensagens", Icone: IconeMensagens, atual: ativo("/mensagens"), contador: aLer },
+      { href: "/avisos", rotulo: t("avisos"), Icone: IconeAvisos, atual: ativo("/avisos"), contador: avisos },
+      { href: "/mensagens", rotulo: t("mensagens"), Icone: IconeMensagens, atual: ativo("/mensagens"), contador: aLer },
     );
   }
   marcadores.push(
     logado
       ? {
           href: eu ? `/u/${encodeURIComponent(eu.username)}` : "/perfil",
-          rotulo: "Perfil",
+          rotulo: t("perfil"),
           Icone: IconePerfil,
           atual: noPerfil,
           contador: 0,
           eu,
         }
-      : { href: "/login", rotulo: "Entrar", Icone: IconePerfil, atual: false, contador: 0 },
+      : { href: "/login", rotulo: t("entrar"), Icone: IconePerfil, atual: false, contador: 0 },
   );
   // Como no X: tocar em Início estando no Início traz o feed do topo, com o que
   // há de novo; vindo de outra página, ele reabre onde a pessoa parou.
@@ -183,12 +186,14 @@ function Simbolo({ m, classe, avatar = "p" }: { m: Marcador; classe: string; ava
 // Desktop: a faixa da lombada, à esquerda do miolo.
 export function Lombada() {
   const { marcadores, escrevendo, aoTocar } = useLombada();
+  const t = useTranslations("Nav");
+  const rotuloComContador = useRotuloComContador();
   return (
-    <nav aria-label="Principal" className="flex w-[5.25rem] shrink-0 flex-col items-center pt-5 pb-5">
+    <nav data-nav="principal" aria-label={t("principal")} className="flex w-[5.25rem] shrink-0 flex-col items-center pt-5 pb-5">
       <Link
         href="/"
         onClick={() => aoTocar("/")}
-        aria-label="Verso, início"
+        aria-label={t("versoInicio")}
         className="rounded font-serifada text-[1.375rem] leading-none font-semibold italic tracking-tight text-gravura"
       >
         <span aria-hidden="true">Verso</span>
@@ -201,7 +206,7 @@ export function Lombada() {
               href={m.href}
               onClick={() => aoTocar(m.href)}
               aria-current={m.atual ? "page" : undefined}
-              aria-label={rotuloComContador(m.rotulo, m.contador)}
+              aria-label={rotuloComContador(m)}
               title={m.rotulo}
               className="gravado relative flex h-14 w-14 items-center justify-center rounded-xl"
             >
@@ -218,12 +223,13 @@ export function Lombada() {
 
 // Escrever: um botão cor da gravura sobre o pano, no pé da lombada.
 function Escrever({ atual }: { atual: boolean }) {
+  const t = useTranslations("Nav");
   return (
     <Link
       href="/escrever"
       aria-current={atual ? "page" : undefined}
-      aria-label="Escrever"
-      title="Escrever"
+      aria-label={t("escrever")}
+      title={t("escrever")}
       className="group mt-auto flex items-center justify-center rounded-full p-1"
     >
       <span
@@ -240,8 +246,10 @@ function Escrever({ atual }: { atual: boolean }) {
 // Celular: a borda de baixo da capa, os ícones numa fileira e o Escrever no fim.
 export function LombadaDoCelular() {
   const { marcadores, escrevendo, aoTocar } = useLombada();
+  const t = useTranslations("Nav");
+  const rotuloComContador = useRotuloComContador();
   return (
-    <nav aria-label="Principal" className="pb-[env(safe-area-inset-bottom)]">
+    <nav data-nav="principal" aria-label={t("principal")} className="pb-[env(safe-area-inset-bottom)]">
       <ul className="flex h-14 items-center gap-0.5 px-1">
         {marcadores.map((m) => (
           <li key={m.href} className="flex flex-1 justify-center">
@@ -249,7 +257,7 @@ export function LombadaDoCelular() {
               href={m.href}
               onClick={() => aoTocar(m.href)}
               aria-current={m.atual ? "page" : undefined}
-              aria-label={rotuloComContador(m.rotulo, m.contador)}
+              aria-label={rotuloComContador(m)}
               className="gravado relative flex h-11 w-full max-w-14 items-center justify-center rounded-lg"
             >
               <Simbolo m={m} classe="h-[1.375rem] w-[1.375rem]" />
@@ -261,7 +269,7 @@ export function LombadaDoCelular() {
           <Link
             href="/escrever"
             aria-current={escrevendo ? "page" : undefined}
-            aria-label="Escrever"
+            aria-label={t("escrever")}
             className="flex h-11 w-11 items-center justify-center rounded-full bg-gravura text-capa shadow-[0_2px_6px_rgb(0_0_0/0.35)]"
           >
             <IconeEscrever className="h-[1.375rem] w-[1.375rem] [stroke-width:1.8]" />

@@ -12,6 +12,7 @@
 // corpo, mais a oficina, dentro do <form>) e a ficha (forma, língua, o original citado
 // e os botões, ligados ao form pelo atributo `form`).
 
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
@@ -79,6 +80,7 @@ type Props = {
 };
 
 export function Compositor({ citarId, citarRengaId = null, textoInicial = "", rascunhoId = null, aoAbrirCitacao, aoMudar, dispor }: Props) {
+  const t = useTranslations("Compositor");
   const router = useRouter();
   const [titulo, setTitulo] = useState("");
   const [texto, setTexto] = useState(textoInicial);
@@ -106,14 +108,14 @@ export function Compositor({ citarId, citarRengaId = null, textoInicial = "", ra
     if (citado === null) return;
     buscarPoema(citado)
       .then(setOriginal)
-      .catch((e) => setErro(mensagemDeFalha(e, "não achei o poema citado")));
+      .catch((e) => setErro(mensagemDeFalha(e, t("naoAcheiPoema"))));
   }, [citado]);
 
   useEffect(() => {
     if (citarRengaId === null) return;
     buscarRenga(citarRengaId)
       .then(setRengaCitada)
-      .catch((e) => setErro(mensagemDeFalha(e, "não achei a renga citada")));
+      .catch((e) => setErro(mensagemDeFalha(e, t("naoAcheiRenga"))));
   }, [citarRengaId]);
 
   useEffect(() => {
@@ -128,7 +130,7 @@ export function Compositor({ citarId, citarRengaId = null, textoInicial = "", ra
         setCitadoRemovido(r.repost_removido);
         if (r.repost_de_id !== null || r.repost_removido) aoAbrirCitacao?.();
       })
-      .catch((e) => setErro(mensagemDeFalha(e, "não achei o rascunho")));
+      .catch((e) => setErro(mensagemDeFalha(e, t("naoAcheiRascunho"))));
   }, [rascunhoId]);
 
   useEffect(() => {
@@ -147,7 +149,7 @@ export function Compositor({ citarId, citarRengaId = null, textoInicial = "", ra
   // Guarda sem publicar; o rascunho fica só para o autor (aba Rascunhos do perfil).
   async function salvarRascunho() {
     if (!texto.trim()) {
-      setErro("o poema não pode ficar vazio");
+      setErro(t("vazio"));
       return;
     }
     setEnviando(true);
@@ -160,7 +162,7 @@ export function Compositor({ citarId, citarRengaId = null, textoInicial = "", ra
       setRascunho(salvoAgora.id);
       setSalvo(true);
     } catch (err) {
-      setErro(mensagemDeFalha(err, "não deu para salvar o rascunho"));
+      setErro(mensagemDeFalha(err, t("falhaRascunho")));
     } finally {
       setEnviando(false);
     }
@@ -169,7 +171,7 @@ export function Compositor({ citarId, citarRengaId = null, textoInicial = "", ra
   async function publicar(e: React.FormEvent) {
     e.preventDefault();
     if (!texto.trim()) {
-      setErro("o poema não pode ficar vazio");
+      setErro(t("vazio"));
       return;
     }
     setEnviando(true);
@@ -197,7 +199,7 @@ export function Compositor({ citarId, citarRengaId = null, textoInicial = "", ra
       await coreografia;
       router.push(`/poema/${idNovo}`);
     } catch (err) {
-      setErro(mensagemDeFalha(err, "não deu para publicar"));
+      setErro(mensagemDeFalha(err, t("falhaPublicar")));
       setFase(null);
       setEnviando(false);
     }
@@ -224,7 +226,7 @@ export function Compositor({ citarId, citarRengaId = null, textoInicial = "", ra
   const escrita = (
     <form id={`${id}-form`} onSubmit={publicar} className="space-y-4">
       <label className="block text-sm">
-        título (opcional)
+        {t("titulo")}
         <input
           value={titulo}
           onChange={(e) => setTitulo(e.target.value)}
@@ -240,7 +242,7 @@ export function Compositor({ citarId, citarRengaId = null, textoInicial = "", ra
             setTexto(novo);
             setSalvo(false);
           }}
-          rotulo={citaRenga ? "seu comentário sobre a renga" : citacao ? "seu comentário sobre o poema" : "poema"}
+          rotulo={citaRenga ? t("comentarioRenga") : citacao ? t("comentarioPoema") : t("poema")}
           idRotulo={`${id}-rotulo`}
           idAjuda={`${id}-ajuda`}
           classe={campo}
@@ -248,8 +250,7 @@ export function Compositor({ citarId, citarRengaId = null, textoInicial = "", ra
           aoLado={<OficinaMarcas oficina={oficina} texto={texto} campo={corpo} />}
         />
         <span id={`${id}-ajuda`} className="mt-1 block text-xs text-tinta-suave">
-          Quebras de linha e recuos ficam como você escreveu. Tab insere um recuo; Esc e depois
-          Tab sai do campo. Para formatar, selecione o trecho.
+          {t("ajuda")}
         </span>
       </div>
 
@@ -261,32 +262,32 @@ export function Compositor({ citarId, citarRengaId = null, textoInicial = "", ra
     <div className="space-y-4">
       <EscolhaComBusca
         comBusca={false}
-        rotulo="forma (opcional)"
-        opcoes={[{ valor: null, rotulo: "sem forma" }, ...FORMAS.map((f) => ({ valor: f, rotulo: nomeDaForma(f) }))]}
+        rotulo={t("forma")}
+        opcoes={[{ valor: null, rotulo: t("semForma") }, ...FORMAS.map((f) => ({ valor: f, rotulo: nomeDaForma(f) }))]}
         valor={forma || null}
         aoEscolher={(v) => setForma(v ?? "")}
-        singular="forma"
-        plural="formas"
+        singular={t("formaS")}
+        plural={t("formas")}
       />
 
       <EscolhaComBusca
         comBusca={false}
-        rotulo="língua do poema"
+        rotulo={t("lingua")}
         opcoes={[
           ...IDIOMAS_DO_COMPOSITOR.map((codigo) => ({ valor: codigo as string | null, rotulo: nomeDoIdioma(codigo) })),
-          { valor: OUTRA, rotulo: "outra" },
+          { valor: OUTRA, rotulo: t("outra") },
         ]}
         valor={idioma}
         aoEscolher={(v) => setIdioma(v ?? OUTRA)}
-        singular="língua"
-        plural="línguas"
+        singular={t("linguaS")}
+        plural={t("linguas")}
       />
 
       {original && <PoemaCard post={original} aninhado semCritica />}
       {rengaCitada && <RengaCard renga={rengaCitada} aninhado />}
       {citadoRemovido && (
         <p className="rounded-2xl border border-dashed border-borda p-4 text-sm text-tinta-suave italic">
-          poema removido pelo autor
+          {t("removido")}
         </p>
       )}
 
@@ -301,7 +302,7 @@ export function Compositor({ citarId, citarRengaId = null, textoInicial = "", ra
       >
         <span aria-hidden="true" className="publicar-fundo absolute inset-0 rounded-full bg-destaque" />
         <span className="publicar-rotulo relative">
-          {enviando ? "publicando..." : citacao ? "publicar citação" : "publicar"}
+          {enviando ? t("publicando") : citacao ? t("publicarCitacao") : t("publicar")}
         </span>
         <span aria-hidden="true" className="publicar-palco text-destaque">
           <svg viewBox="-40 -12 80 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="publicar-tinta">
@@ -330,12 +331,18 @@ export function Compositor({ citarId, citarRengaId = null, textoInicial = "", ra
           disabled={enviando}
           className="ml-3 min-h-11 cursor-pointer rounded-full border border-borda px-5 text-sm font-bold transition-colors duration-150 hover:border-destaque disabled:cursor-wait disabled:opacity-50"
         >
-          salvar rascunho
+          {t("salvarRascunho")}
         </button>
       )}
       {salvo && (
         <p role="status" className="text-sm text-tinta-suave">
-          rascunho salvo. Só você vê; ele fica nos <Link href="/rascunhos" className="underline">Rascunhos</Link> do seu perfil.
+          {t.rich("salvo", {
+            link: (c) => (
+              <Link href="/rascunhos" className="underline">
+                {c}
+              </Link>
+            ),
+          })}
         </p>
       )}
     </div>
