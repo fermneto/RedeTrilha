@@ -13,14 +13,17 @@
 // só avança), "pular" vira "cancelar" (descarta tudo e usa o voltar do navegador,
 // ou vai ao perfil se a página foi aberta direto) e o fim volta para ?voltar=.
 // Nas /preferencias, embaixo dos passos, a aparência (EscolhaDoTema: claro,
-// escuro ou o do sistema) e o "rever as dicas" do livro (ReverAsDicas).
+// escuro ou o do sistema), a língua da interface (EscolhaDaLingua) e o "rever as
+// dicas" do livro (ReverAsDicas).
 
+import { useTranslations } from "next-intl";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 
 import { AvisoDeErro } from "@/components/AvisoDeErro";
 import { ReverAsDicas } from "@/components/DicasDoLivro";
 import { EscolhaComBusca } from "@/components/EscolhaComBusca";
+import { EscolhaDaLingua } from "@/components/EscolhaDaLingua";
 import { EscolhaDoTema } from "@/components/EscolhaDoTema";
 import { EsqueletoDasOpcoes } from "@/components/Esqueleto";
 import {
@@ -50,13 +53,13 @@ import {
   type PassoDasPreferencias,
   type Preferencias,
 } from "@/lib/api";
-import { noPlural } from "@/lib/numeros";
+import { LOCALE_INTL, linguaDaPagina } from "@/lib/lingua";
 
 const BRASIL = "BR";
-const TITULOS: Record<PassoDasPreferencias, string> = {
-  gostos: "Que poesia você gosta?",
-  regiao: "De onde você é?",
-};
+const TITULOS = {
+  gostos: "tituloGostos",
+  regiao: "tituloRegiao",
+} as const;
 
 // useSearchParams precisa de Suspense no build estático do Next.
 export default function BoasVindasPage() {
@@ -68,6 +71,7 @@ export default function BoasVindasPage() {
 }
 
 function BoasVindas() {
+  const t = useTranslations("BoasVindas");
   const router = useRouter();
   const params = useSearchParams();
   // /boas-vindas em tela cheia; /preferencias dentro do layout do site.
@@ -101,7 +105,7 @@ function BoasVindas() {
         setOpcoes(o);
         setPrefs(p);
       })
-      .catch((e) => setErro(mensagemDeFalha(e, "não deu para carregar as opções")));
+      .catch((e) => setErro(mensagemDeFalha(e, t("falhaOpcoes"))));
   }, []);
   // Sem token, manda ao login. O nome é só para a saudação do primeiro passo;
   // sem ele, ela fica sem o nome.
@@ -145,13 +149,13 @@ function BoasVindas() {
       setPrefs(await salvarPreferencias(prefs));
       avancar();
     } catch (e) {
-      setErro(mensagemDeFalha(e, "não deu para salvar"));
+      setErro(mensagemDeFalha(e, t("falhaSalvar")));
     } finally {
       setSalvando(false);
     }
   }
 
-  const textoDoBotao = salvando ? "salvando..." : ajuste && ultimo ? "salvar" : "continuar";
+  const textoDoBotao = salvando ? t("salvando") : ajuste && ultimo ? t("salvar") : t("continuar");
 
   const Moldura = telaCheia ? TelaDeBoasVindas : PassosNoSite;
 
@@ -164,14 +168,14 @@ function BoasVindas() {
           <>
             {indice > 0 ? (
               <button type="button" onClick={() => setIndice(indice - 1)} className={`${BOTAO_SECUNDARIO} -ml-4`}>
-                voltar
+                {t("voltar")}
               </button>
             ) : (
               <span />
             )}
             <div className="flex items-center gap-1 sm:gap-3">
               <button type="button" onClick={ajuste ? cancelar : avancar} className={BOTAO_SECUNDARIO}>
-                {ajuste ? "cancelar" : "pular"}
+                {ajuste ? t("cancelar") : t("pular")}
               </button>
               <button type="button" onClick={continuar} disabled={!opcoes || salvando} className={BOTAO_PRIMARIO}>
                 {textoDoBotao}
@@ -180,9 +184,9 @@ function BoasVindas() {
           </>
         }
       >
-        <title>{`${ajuste ? "Preferências" : "Boas-vindas"} · Verso`}</title>
-        <AberturaDoPasso titulo={TITULOS[passo]} refTitulo={refTitulo} compacta={!telaCheia}>
-          {abertura(passo, ajuste, nome)}
+        <title>{ajuste ? t("tituloPreferencias") : t("tituloBoasVindas")}</title>
+        <AberturaDoPasso titulo={t(TITULOS[passo])} refTitulo={refTitulo} compacta={!telaCheia}>
+          {abertura(passo, ajuste, nome, t)}
         </AberturaDoPasso>
 
         {!opcoes && !erro && <EsqueletoDasOpcoes passo={passo} />}
@@ -190,13 +194,13 @@ function BoasVindas() {
         {opcoes && passo === "gostos" && (
           <div className="space-y-10">
             <Chips
-              titulo="Escolas e períodos"
+              titulo={t("escolas")}
               opcoes={opcoes.escolas}
               marcadas={prefs.escolas}
               aoAlternar={(c) => setPrefs({ ...prefs, escolas: alternarNaLista(prefs.escolas, c) })}
             />
             <Chips
-              titulo="Formas"
+              titulo={t("formas")}
               opcoes={opcoes.formas_com_rotulo}
               marcadas={prefs.formas}
               aoAlternar={(c) => setPrefs({ ...prefs, formas: alternarNaLista(prefs.formas, c) })}
@@ -215,6 +219,7 @@ function BoasVindas() {
       {!telaCheia && (
         <>
           <EscolhaDoTema />
+          <EscolhaDaLingua />
           <ReverAsDicas />
         </>
       )}
@@ -224,11 +229,16 @@ function BoasVindas() {
 
 // O texto sob a pergunta: no cadastro, a saudação (no primeiro passo) e o porquê;
 // nas preferências, o aviso de que nada muda até salvar.
-function abertura(passo: PassoDasPreferencias, ajuste: boolean, nome: string | null): string {
-  if (ajuste) return "Nada muda até você salvar. As sugestões de quem seguir se reajustam ao que você marcar.";
-  if (passo === "regiao") return "O país e, no Brasil, o estado aproximam você de quem escreve perto. Tudo é opcional.";
-  const saudacao = nome ? `Boas-vindas ao Verso, ${nome}.` : "Boas-vindas ao Verso.";
-  return `${saudacao} Marque as escolas e as formas que você lê com gosto: as sugestões de quem seguir partem daqui. Tudo é opcional.`;
+function abertura(
+  passo: PassoDasPreferencias,
+  ajuste: boolean,
+  nome: string | null,
+  t: ReturnType<typeof useTranslations<"BoasVindas">>,
+): string {
+  if (ajuste) return t("aberturaAjuste");
+  if (passo === "regiao") return t("aberturaRegiao");
+  const saudacao = nome ? t("saudacaoNome", { nome }) : t("saudacao");
+  return t("aberturaGostos", { saudacao });
 }
 
 function Chips({
@@ -242,13 +252,14 @@ function Chips({
   marcadas: string[];
   aoAlternar: (codigo: string) => void;
 }) {
+  const t = useTranslations("BoasVindas");
   return (
     <fieldset>
       <legend className="mb-3 flex w-full items-baseline gap-1.5 border-b border-borda pb-2 text-sm font-semibold">
         {titulo}
         {marcadas.length > 0 && (
           <span className="font-normal text-tinta-suave tabular-nums">
-            · {marcadas.length} {noPlural(marcadas.length, "marcada", "marcadas")}
+            {t("marcadas", { n: marcadas.length })}
           </span>
         )}
       </legend>
@@ -286,28 +297,29 @@ function Regiao({
   prefs: Preferencias;
   aoMudar: (p: Preferencias) => void;
 }) {
+  const t = useTranslations("BoasVindas");
   // Brasil primeiro; o resto em ordem alfabética do nome em português.
   const paises = opcoes.paises
     .filter((c) => c !== BRASIL)
     .map((codigo) => ({ valor: codigo, rotulo: nomeDoPais(codigo) }))
-    .sort((a, b) => a.rotulo.localeCompare(b.rotulo, "pt-BR"));
-  const naoDizer = { valor: null, rotulo: "prefiro não dizer" };
+    .sort((a, b) => a.rotulo.localeCompare(b.rotulo, LOCALE_INTL[linguaDaPagina()]));
+  const naoDizer = { valor: null, rotulo: t("naoDizer") };
 
   return (
     <div className="space-y-6">
       <EscolhaComBusca
-        rotulo="país"
-        singular="país"
-        plural="países"
+        rotulo={t("pais")}
+        singular={t("pais")}
+        plural={t("paises")}
         opcoes={[naoDizer, { valor: BRASIL, rotulo: nomeDoPais(BRASIL) }, ...paises]}
         valor={prefs.pais}
         aoEscolher={(pais) => aoMudar({ ...prefs, pais, uf: pais === BRASIL ? prefs.uf : null })}
       />
       {prefs.pais === BRASIL && (
         <EscolhaComBusca
-          rotulo="estado"
-          singular="estado"
-          plural="estados"
+          rotulo={t("estado")}
+          singular={t("estado")}
+          plural={t("estados")}
           opcoes={[naoDizer, ...opcoes.ufs.map(({ codigo, rotulo }) => ({ valor: codigo, rotulo }))]}
           valor={prefs.uf}
           aoEscolher={(uf) => aoMudar({ ...prefs, uf })}
@@ -323,9 +335,9 @@ function Regiao({
             className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[var(--color-destaque)]"
           />
           <span>
-            <span className="font-semibold">mostrar meu lugar no perfil</span>
+            <span className="font-semibold">{t("mostrarLugar")}</span>
             <span className="block text-tinta-suave">
-              Desligado, o país e o estado não aparecem nos seus gostos para quem visita o perfil.
+              {t("mostrarLugarTexto")}
             </span>
           </span>
         </label>

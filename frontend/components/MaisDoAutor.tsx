@@ -4,6 +4,7 @@
 // do poema). Vem da primeira página do perfil dela; sem outros poemas ali, o
 // bloco não aparece.
 
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 
@@ -31,10 +32,15 @@ export function MaisDoAutor({ autor, aberto }: { autor: User; aberto: Alvo }) {
   }, [autor.username, autor.id, aberto.tipo, aberto.id]);
 
   if (poemas.length === 0) return null;
+  return <MaisDoAutorLista autor={autor} poemas={poemas} idDoTitulo={idDoTitulo} />;
+}
+
+function MaisDoAutorLista({ autor, poemas, idDoTitulo }: { autor: Post["autor"]; poemas: Post[]; idDoTitulo: string }) {
+  const t = useTranslations("Mais");
   return (
     <section aria-labelledby={idDoTitulo} className="mt-12">
       <h2 id={idDoTitulo} className="text-sm font-bold">
-        Mais de {autor.name}
+        {t("de", { nome: autor.name })}
       </h2>
       <ul className="mt-2">
         {poemas.map((poema) => (
@@ -45,7 +51,7 @@ export function MaisDoAutor({ autor, aberto }: { autor: User; aberto: Alvo }) {
         href={`/u/${autor.username}`}
         className="mt-1 inline-flex min-h-11 items-center text-[0.8125rem] font-semibold text-destaque hover:underline"
       >
-        todos os poemas de {autor.name}
+        {t("todos", { nome: autor.name })}
       </Link>
     </section>
   );

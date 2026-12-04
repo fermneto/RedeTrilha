@@ -7,6 +7,7 @@
 // a folha à vista monta) e mostra o botão quando ele chega. No meu próprio poema,
 // sem botão. Seguir é otimista e volta atrás se o backend falhar.
 
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -26,6 +27,7 @@ function lerEu(): Promise<User | null> {
 
 export function FaixaDoAutor({ autor, criadoEm }: { autor: User; criadoEm: string }) {
   // null: ainda não sei (ou é o meu poema), e o botão não aparece.
+  const t = useTranslations("Seguir");
   const [sigo, setSigo] = useState<boolean | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -52,7 +54,7 @@ export function FaixaDoAutor({ autor, criadoEm }: { autor: User; criadoEm: strin
       await seguir(autor.username, novo);
     } catch (e) {
       setSigo(!novo);
-      setErro(mensagemDeFalha(e, "não deu para seguir"));
+      setErro(mensagemDeFalha(e, t("falha")));
     } finally {
       setEnviando(false);
     }
@@ -81,14 +83,14 @@ export function FaixaDoAutor({ autor, criadoEm }: { autor: User; criadoEm: strin
             type="button"
             onClick={alternar}
             aria-pressed={sigo}
-            aria-label={sigo ? `Seguindo ${autor.name}` : `Seguir ${autor.name}`}
+            aria-label={sigo ? t("seguindoNome", { nome: autor.name }) : t("seguirNome", { nome: autor.name })}
             className={`h-9 shrink-0 cursor-pointer rounded-full px-4 text-sm font-semibold transition-colors duration-150 ${
               sigo
                 ? "border border-borda text-tinta hover:border-destaque hover:text-destaque"
                 : "bg-tinta text-papel hover:bg-tinta/85"
             }`}
           >
-            {sigo ? "Seguindo" : "Seguir"}
+            {sigo ? t("seguindo") : t("seguir")}
           </button>
         )}
       </div>

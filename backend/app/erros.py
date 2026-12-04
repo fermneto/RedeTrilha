@@ -1,10 +1,11 @@
-"""422 em português para toda a API.
+"""422 em português (ou em inglês, com Accept-Language: en) para toda a API.
 
 O pydantic escreve os erros de validação em inglês ("Field required", "Input
 should be a valid string"). Este handler troca o `msg` pelo `type` do erro e
 mantém o resto do formato padrão do FastAPI (`{"detail": [{type, loc, msg, ...}]}`).
 As mensagens dos validadores próprios (os ValueError, já em português) só perdem
 o prefixo "Value error, ". Um `type` sem tradução fica com o `msg` original.
+Em inglês, a mensagem em português passa por `app.i18n.t`.
 """
 
 from fastapi import Request
@@ -12,6 +13,8 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import DataError
+
+from app.i18n import t
 
 # Mensagens por `type` do pydantic; `{chave}` vem do `ctx` do erro.
 MENSAGENS = {
@@ -56,7 +59,7 @@ def traduzir(erro: dict) -> dict:
             msg = MENSAGENS[tipo].format(**erro.get("ctx", {}))
         except (KeyError, IndexError):
             pass
-    return {**erro, "msg": msg}
+    return {**erro, "msg": t(msg)}
 
 
 async def erro_de_validacao(_: Request, exc: RequestValidationError) -> JSONResponse:
@@ -68,4 +71,4 @@ async def dado_recusado_pelo_banco(_: Request, __: DataError) -> JSONResponse:
     """Rede de segurança: um valor que passou pela validação e que o banco recusa
     (um NUL num username de rota, um número fora da coluna) é erro do pedido, 422,
     e não 500. Os schemas e os tipos de `deps.py` barram os casos conhecidos antes."""
-    return JSONResponse(status_code=422, content={"detail": "dado inválido"})
+    return JSONResponse(status_code=422, content={"detail": t("dado inválido")})

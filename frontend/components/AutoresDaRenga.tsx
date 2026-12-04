@@ -3,13 +3,16 @@
 // dentro do parágrafo de quem usa (o card, a lista e a página da renga), que
 // cuida do espaçamento; `className` vai em cada nome (a lista põe min-w-0).
 
+import { useTranslations } from "next-intl";
+
 import { NomeAutor } from "@/components/NomeAutor";
 import type { Renga, User } from "@/lib/api";
 
 export function AutoresDaRenga({ renga, className }: { renga: Renga; className?: string }) {
+  const t = useTranslations("Renga");
   return (
     <>
-      <span>{renga.fechada ? "um poema de" : "escrita por"}</span>
+      <span>{renga.fechada ? t("umPoemaDe") : t("escritaPor")}</span>
       <ListaDeAutores autores={renga.autores} className={className} />
     </>
   );

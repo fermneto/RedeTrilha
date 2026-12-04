@@ -17,6 +17,7 @@
 // na outra, menos os seus, que estão sempre no Seguindo. Recomeça do topo só
 // tocando em Início estando no Início.
 
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
@@ -32,10 +33,18 @@ const POR_PAGINA = 20;
 // A próxima página do feed é pedida quando faltam estas folhas para o fim.
 const FOLHAS_DE_FOLGA = 3;
 
-const FEEDS: readonly { valor: Aba; rotulo: string }[] = [
-  { valor: "para-voce", rotulo: "Para você" },
-  { valor: "seguindo", rotulo: "Seguindo" },
+const FEEDS: readonly { valor: Aba; rotulo: "paraVoce" | "seguindo" }[] = [
+  { valor: "para-voce", rotulo: "paraVoce" },
+  { valor: "seguindo", rotulo: "seguindo" },
 ];
+
+const link = (href: string) => function LinkDoTexto(c: React.ReactNode) {
+  return (
+    <Link href={href} className="underline">
+      {c}
+    </Link>
+  );
+};
 
 const BUSCAR: Record<Aba, (cursor: string | null) => Promise<FeedPage>> = {
   "para-voce": (cursor) => buscarParaVoce(cursor, POR_PAGINA),
@@ -98,6 +107,7 @@ function Caderno({
   topo: React.ReactNode;
   vazio: React.ReactNode;
 }) {
+  const t = useTranslations("Feed");
   const { itens, avisoEm, fim, erro, posicao, aoMudar, tentarDeNovo } = useFeedPorCursor(
     aba,
     BUSCAR[aba],
@@ -117,11 +127,7 @@ function Caderno({
     const seguindo = aba === "seguindo";
     folhas.splice(avisoEm, 0, {
       chave: seguindo ? "fim-dos-seguidos" : "em-dia",
-      rotulo: !seguindo
-        ? "você está em dia"
-        : avisoEm === 0
-          ? "ainda não há poemas de quem você segue"
-          : "você leu tudo de quem segue",
+      rotulo: !seguindo ? t("emDia") : avisoEm === 0 ? t("nadaSeguidos") : t("leuTudo"),
       esquerda: (
         <div className="pb-4">
           {topo}
@@ -135,7 +141,7 @@ function Caderno({
   if (!fim || erro) {
     folhas.push({
       chave: "carregando",
-      rotulo: erro ?? "carregando o próximo poema",
+      rotulo: erro ?? t("carregandoProximo"),
       esquerda: (
         <div className="pb-4">
           {topo}
@@ -144,7 +150,7 @@ function Caderno({
               <div className="text-sm text-destaque">
                 <p>{erro}</p>
                 <button type="button" onClick={tentarDeNovo} className="mt-1 min-h-11 cursor-pointer underline">
-                  tentar de novo
+                  {t("tentarDeNovo")}
                 </button>
               </div>
             ) : (
@@ -158,7 +164,7 @@ function Caderno({
     // O feed só acaba com a rede sem poemas.
     folhas.push({
       chave: "vazio",
-      rotulo: "o caderno está vazio",
+      rotulo: t("vazio"),
       esquerda: (
         <div className="pb-4">
           {topo}
@@ -173,16 +179,17 @@ function Caderno({
       folhas={folhas}
       abrirEm={posicao}
       aoMudar={aoMudar}
-      anterior="poema anterior"
-      proxima="próximo poema"
+      anterior={t("anterior")}
+      proxima={t("proximo")}
     />
   );
 }
 
 // A troca de feed: dois botões de alternar, sem abas (as setas do teclado viram a página).
 function TrocaDeFeed({ atual, aoMudar }: { atual: Aba; aoMudar: (feed: Aba) => void }) {
+  const t = useTranslations("Feed");
   return (
-    <div role="group" aria-label="Feed" className="flex gap-5 px-(--margem-da-folha) pt-6 lg:pt-8">
+    <div role="group" aria-label={t("feed")} className="flex gap-5 px-(--margem-da-folha) pt-6 lg:pt-8">
       {FEEDS.map(({ valor, rotulo }) => {
         const ativo = valor === atual;
         return (
@@ -195,7 +202,7 @@ function TrocaDeFeed({ atual, aoMudar }: { atual: Aba; aoMudar: (feed: Aba) => v
               ativo ? "border-destaque font-semibold text-tinta" : "border-transparent text-tinta-suave hover:text-tinta"
             }`}
           >
-            {rotulo}
+            {t(rotulo)}
           </button>
         );
       })}
@@ -206,19 +213,19 @@ function TrocaDeFeed({ atual, aoMudar }: { atual: Aba; aoMudar: (feed: Aba) => v
 // A folha da virada no Seguindo: acabou o que é de quem a pessoa segue (ou nem
 // havia), e o caderno segue com o Para você.
 function FimDosSeguidos({ nada }: { nada: boolean }) {
+  const t = useTranslations("Feed");
   return (
     <div className="pt-16 text-center">
       <p className="font-serifada text-lg text-tinta italic">
-        {nada ? "ainda não há poemas de quem você segue" : "você leu tudo de quem segue"}
+        {nada ? t("nadaSeguidos") : t("leuTudo")}
       </p>
       <p className="mt-2 text-sm">
         {nada ? (
           <>
-            <Link href="/sugestoes" className="underline">Encontre poetas para seguir</Link> ou{" "}
-            <Link href="/escrever" className="underline">escreva um poema</Link>.{" "}
+            {t.rich("encontreOuEscreva", { sugestoes: link("/sugestoes"), escrever: link("/escrever") })}{" "}
           </>
         ) : null}
-        Passe a página: daqui em diante, o caderno segue com o Para você.
+        {t("passeParaVoce")}
       </p>
     </div>
   );
@@ -227,29 +234,31 @@ function FimDosSeguidos({ nada }: { nada: boolean }) {
 // A folha da virada no Para você: acabou o inédito, e o caderno segue com os
 // consagrados e os mais curtidos.
 function EmDia() {
+  const t = useTranslations("Feed");
   return (
     <div className="pt-16 text-center">
-      <p className="font-serifada text-lg text-tinta italic">você está em dia</p>
+      <p className="font-serifada text-lg text-tinta italic">{t("emDia")}</p>
       <p className="mt-2 text-sm">
-        Passe a página: daqui em diante, o caderno segue com os consagrados e os mais curtidos.
+        {t("passeConsagrados")}
       </p>
     </div>
   );
 }
 
 function VazioDaRede() {
+  const t = useTranslations("Feed");
   return (
     <p className="pt-16 text-center">
-      Ainda não há poemas na rede. <Link href="/escrever" className="underline">Escreva o primeiro</Link>.
+      {t.rich("vazioRede", { escrever: link("/escrever") })}
     </p>
   );
 }
 
 function VazioDoSeguindo() {
+  const t = useTranslations("Feed");
   return (
     <p className="pt-16 text-center">
-      Ainda não há poemas na rede. <Link href="/escrever" className="underline">Escreva o primeiro</Link> ou{" "}
-      <Link href="/sugestoes" className="underline">encontre poetas para seguir</Link>.
+      {t.rich("vazioSeguindo", { escrever: link("/escrever"), sugestoes: link("/sugestoes") })}
     </p>
   );
 }

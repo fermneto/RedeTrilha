@@ -7,6 +7,7 @@
 // (GET /acervo?q=, sem acento e sem maiúscula), para seguir um colega conhecido
 // sem sair do onboarding. Com o campo vazio, voltam as sugestões.
 
+import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 
@@ -40,6 +41,7 @@ type Props = {
 };
 
 export function GradeDeSugestoes({ colunas, aoSeguir }: Props) {
+  const t = useTranslations("Grade");
   const router = useRouter();
   const idBusca = useId();
   const [contas, setContas] = useState<Conta[]>([]);
@@ -69,7 +71,7 @@ export function GradeDeSugestoes({ colunas, aoSeguir }: Props) {
       setTotal(pagina.total);
     } catch (e) {
       if (meu !== pedido.current) return;
-      setErro(mensagemDeFalha(e, q ? "não deu para buscar" : "não deu para carregar as sugestões"));
+      setErro(mensagemDeFalha(e, q ? t("falhaBuscar") : t("falhaSugestoes")));
     } finally {
       if (meu === pedido.current) setCarregando(false);
     }
@@ -100,16 +102,16 @@ export function GradeDeSugestoes({ colunas, aoSeguir }: Props) {
 
   return (
     <div>
-      <form role="search" aria-label="Buscar poetas" onSubmit={(e) => e.preventDefault()} className="mb-4">
+      <form role="search" aria-label={t("buscarPoetas")} onSubmit={(e) => e.preventDefault()} className="mb-4">
         <label htmlFor={idBusca} className="sr-only">
-          Buscar poeta por nome ou @username
+          {t("buscarRotulo")}
         </label>
         <input
           id={idBusca}
           type="search"
           value={termo}
           onChange={(e) => setTermo(e.target.value)}
-          placeholder="buscar poeta por nome ou @username"
+          placeholder={t("buscarPlaceholder")}
           autoComplete="off"
           className="min-h-11 w-full rounded-full border border-borda bg-transparent px-4 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-destaque"
         />
@@ -136,7 +138,7 @@ export function GradeDeSugestoes({ colunas, aoSeguir }: Props) {
             onClick={() => carregar(contas.length, busca)}
             className="mt-1 min-h-11 cursor-pointer underline"
           >
-            tentar de novo
+            {t("tentarDeNovo")}
           </button>
         </AvisoDeErro>
       )}
@@ -147,9 +149,7 @@ export function GradeDeSugestoes({ colunas, aoSeguir }: Props) {
       )}
       {!carregando && !erro && contas.length === 0 && (
         <p className="py-10 text-center text-tinta-suave">
-          {busca
-            ? "Nenhum poeta encontrado."
-            : "Nenhuma sugestão agora: você já segue todos os poetas com poemas publicados."}
+          {busca ? t("nenhum") : t("semSugestao")}
         </p>
       )}
       {!carregando && contas.length < total && (
@@ -158,7 +158,7 @@ export function GradeDeSugestoes({ colunas, aoSeguir }: Props) {
           onClick={() => carregar(contas.length, busca)}
           className="mt-3 block min-h-11 w-full cursor-pointer py-3 text-sm font-semibold text-destaque hover:underline"
         >
-          ver mais poetas
+          {t("verMais")}
         </button>
       )}
     </div>

@@ -11,6 +11,7 @@
 // `aninhado`: a renga citada num poema ou mandada por mensagem, com borda, sem
 // rótulo, sem ações e sem a barra dos versos, como o poema dentro de uma citação.
 
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { Fragment, useRef } from "react";
 
@@ -34,7 +35,6 @@ import {
   type RengaDetalhe,
   type User,
 } from "@/lib/api";
-import { noPlural } from "@/lib/numeros";
 
 // Fora da página da renga e da folha do caderno, só as primeiras estrofes, com
 // link para o resto; a última delas esmaece (.poema-cortado), como no poema.
@@ -60,6 +60,7 @@ export function RengaCard({ renga, atividade, por = [], aninhado = false, folha 
   const fins = fimDasEstrofes(renga.estrofes);
   const lista = useRef<HTMLOListElement>(null);
   const { selecao, limpar, barra } = useVersosSelecionados(lista, texto, !aninhado);
+  const t = useTranslations("Renga");
 
   return (
     <article className={aninhado ? "rounded-2xl border border-borda p-3" : "px-4 pt-3 pb-4"}>
@@ -75,7 +76,7 @@ export function RengaCard({ renga, atividade, por = [], aninhado = false, folha 
         <AutoresDaRenga renga={renga} />
       </p>
 
-      <ol ref={lista} aria-label="estrofes" className="mt-3 space-y-5">
+      <ol ref={lista} aria-label={t("estrofes")} className="mt-3 space-y-5">
         {estrofes.map((e, i) => (
           <li key={e.id}>
             <p className={`poema-corpo${faltam > 0 && i === estrofes.length - 1 ? " poema-cortado" : ""}`}>
@@ -90,7 +91,7 @@ export function RengaCard({ renga, atividade, por = [], aninhado = false, folha 
             </p>
             <p className="mt-1.5 text-[0.8125rem] text-tinta-suave">
               <span aria-hidden="true">— </span>
-              <span className="sr-only">estrofe de </span>
+              <span className="sr-only">{t("estrofeDe")}</span>
               <NomeAutor usuario={e.autor} className="font-semibold" />
             </p>
           </li>
@@ -110,20 +111,20 @@ export function RengaCard({ renga, atividade, por = [], aninhado = false, folha 
       <p className="mt-3 flex flex-wrap items-center gap-x-3 text-sm">
         {faltam > 0 && (
           <Link href={link} className="inline-flex min-h-11 items-center font-semibold text-destaque hover:underline">
-            ver as outras {faltam} {noPlural(faltam, "estrofe", "estrofes")}
+            {t("verOutras", { n: faltam })}
           </Link>
         )}
         {!renga.fechada &&
           !aninhado &&
           (renga.posso_escrever ? (
             <Link href={link} className="inline-flex min-h-11 items-center font-semibold text-destaque hover:underline">
-              escrever a próxima estrofe
+              {t("proxima")}
             </Link>
           ) : (
             <span className="text-tinta-suave">{renga.motivo}</span>
           ))}
         <span className="text-xs text-tinta-suave tabular-nums">
-          {renga.qtd_estrofes} de {renga.limite} estrofes
+          {t("deEstrofes", { n: renga.qtd_estrofes, limite: renga.limite })}
         </span>
       </p>
       {!aninhado && (folha ? <AcoesNoCelular renga={renga} /> : <AcoesDaRenga key={renga.id} renga={renga} />)}
@@ -137,29 +138,23 @@ function AcoesNoCelular({ renga }: { renga: RengaDetalhe }) {
   return duplo ? null : <AcoesDaRenga key={renga.id} renga={renga} />;
 }
 
-const VERBOS: Record<AtividadeDaRenga, [string, string]> = {
-  abriu: ["abriu uma renga", "abriram uma renga"],
-  escreveu: ["escreveu uma estrofe", "escreveram estrofes"],
-  encerrou: ["encerrou a renga", "encerraram a renga"],
-  repostou: ["repostou", "repostaram"],
-};
 
 // "ana escreveu uma estrofe", "ana e bia escreveram estrofes", "bia abriu uma renga",
 // "bia encerrou a renga", "caio e dani repostaram" (com o ícone do repost, como no poema).
 function Rotulo({ atividade, por }: { atividade: AtividadeDaRenga; por: User[] }) {
+  const t = useTranslations("Renga");
   const [a, b] = por;
   const resto = por.length - 2;
-  const [singular, plural] = VERBOS[atividade];
-  const verbo = por.length > 1 ? plural : singular;
+  const verbo = t(atividade, { plural: String(por.length > 1) });
   const Icone = atividade === "repostou" ? IconeRepostar : IconeRenga;
   return (
     <p className="mb-1 flex items-center gap-2 text-[0.8125rem] font-semibold text-tinta-suave">
       <Icone className="h-4 w-4 shrink-0" />
       <span className="min-w-0">
         {a && <NomeLink usuario={a} />}
-        {b && (resto > 0 ? ", " : " e ")}
+        {b && (resto > 0 ? ", " : t("e"))}
         {b && <NomeLink usuario={b} />}
-        {resto > 0 && ` e mais ${resto}`} {verbo}
+        {resto > 0 && t("eMais", { n: resto })} {verbo}
       </span>
     </p>
   );

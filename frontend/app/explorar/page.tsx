@@ -16,6 +16,7 @@
 // Um campo de busca só: na aba Poetas, o campo do topo filtra o Acervo pelo nome
 // (o ?q=); nas outras, busca #tag ou poeta, com a lista de sugestões.
 
+import { useTranslations } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Suspense, useCallback, useEffect, useId, useState } from "react";
@@ -41,10 +42,10 @@ import {
 import { FORMAS, nomeDaForma } from "@/lib/vocabulario";
 
 const ABAS = [
-  { valor: "poemas", rotulo: "Poemas" },
-  { valor: "poetas", rotulo: "Poetas" },
-  { valor: "rengas", rotulo: "Rengas" },
-  { valor: "antologias", rotulo: "Antologias" },
+  { valor: "poemas", rotulo: "poemas" },
+  { valor: "poetas", rotulo: "poetas" },
+  { valor: "rengas", rotulo: "rengas" },
+  { valor: "antologias", rotulo: "antologias" },
 ] as const;
 
 type Aba = (typeof ABAS)[number]["valor"];
@@ -75,6 +76,8 @@ function Explorar() {
   const forma = formaDaUrl && (FORMAS as readonly string[]).includes(formaDaUrl) ? formaDaUrl : null;
   const aba = tag ? "poemas" : lerAba(params.get("aba"));
   const idDasFormas = useId();
+  const t = useTranslations("Explorar");
+  const abas = ABAS.map((a) => ({ valor: a.valor, rotulo: t(a.rotulo) }));
   // Como na coluna direita: as rotas do topo são protegidas, então só com login.
   const [logado, setLogado] = useState(false);
 
@@ -121,7 +124,7 @@ function Explorar() {
       onClick={() => filtrar("", null)}
       className="min-h-11 shrink-0 cursor-pointer px-1 text-sm font-semibold text-destaque hover:underline"
     >
-      limpar filtros
+      {t("limpar")}
     </button>
   );
 
@@ -147,13 +150,13 @@ function Explorar() {
       <section aria-labelledby={idDasFormas} className="faixa-da-folha border-b border-borda py-3">
         <div className="flex items-center justify-between gap-3 px-4">
           <h2 id={idDasFormas} className="text-xl font-bold">
-            {tag ? "Por forma" : "Poemas recentes"}
+            {tag ? t("porForma") : t("recentes")}
           </h2>
           {!tag && forma && limpar}
         </div>
         <div
           role="group"
-          aria-label="Filtrar por forma"
+          aria-label={t("filtrarForma")}
           className="mt-2 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:thin] sm:flex-wrap sm:overflow-visible"
         >
           <button
@@ -162,7 +165,7 @@ function Explorar() {
             onClick={() => filtrar(tag, null)}
             className={`${chip} ${forma === null ? chipLigado : chipDesligado}`}
           >
-            todas
+            {t("todas")}
           </button>
           {FORMAS.map((f) => (
             <button
@@ -172,7 +175,7 @@ function Explorar() {
               onClick={() => filtrar(tag, forma === f ? null : f)}
               className={`${chip} ${forma === f ? chipLigado : chipDesligado}`}
             >
-              {nomeDoChip(f)}
+              {f === "outro" ? t("outrasFormas") : nomeDaForma(f)}
             </button>
           ))}
         </div>
@@ -181,10 +184,10 @@ function Explorar() {
       <ListaDePoemas
         key={`${tag}|${forma ?? ""}`}
         buscar={buscar}
-        textoDoFim="fim dos poemas"
+        textoDoFim={t("fim")}
         vazio={
           <div className="px-4 py-10 text-center text-tinta-suave">
-            <p>{textoDoVazio(tag, forma)}</p>
+            <p>{textoDoVazio(tag, forma, t)}</p>
             {comFiltro && limpar}
           </div>
         }
@@ -196,7 +199,7 @@ function Explorar() {
     <div>
       {/* A barra presa vai de ponta a ponta da folha; o que está nela fica na margem. */}
       <header className="sticky top-0 z-10 -mx-(--recuo-da-folha) border-b border-borda bg-papel px-(--recuo-da-folha)">
-        <h1 className="sr-only">Explorar</h1>
+        <h1 className="sr-only">{t("titulo")}</h1>
         {aba === "poetas" ? (
           <BuscaDosPoetas />
         ) : (
@@ -207,7 +210,7 @@ function Explorar() {
       {tag ? (
         poemas
       ) : (
-        <Abas abas={ABAS} atual={aba} aoMudar={trocarAba} rotulo="O que explorar">
+        <Abas abas={abas} atual={aba} aoMudar={trocarAba} rotulo={t("oQueExplorar")}>
           {(valor) =>
             valor === "poemas" ? (
               poemas
@@ -231,23 +234,24 @@ function Explorar() {
 
 // As antologias públicas de todo mundo com ao menos um poema, a mais nova primeiro.
 function AntologiasDoExplorar() {
+  const t = useTranslations("Explorar");
   return (
     <div>
       <p className="linha-da-folha border-b border-borda py-4 text-sm text-tinta-suave">
-        Coleções de poemas reunidas por quem lê, como uma antologia de verdade.
+        {t("antologiasIntro")}
       </p>
       <AntologiaLista
         buscar={listarAntologiasPublicas}
         comDono
         vazio={
           <div className="px-4 py-10 text-center">
-            <p className="font-serifada text-lg">Nenhuma antologia pública ainda.</p>
-            <p className="mt-1 text-sm text-tinta-suave">Reúna os poemas que você ama e mostre para a rede.</p>
+            <p className="font-serifada text-lg">{t("semAntologia")}</p>
+            <p className="mt-1 text-sm text-tinta-suave">{t("reuna")}</p>
             <Link
               href="/antologias/nova"
               className="realce mt-4 inline-flex min-h-11 items-center rounded-full border border-borda px-5 text-sm font-semibold"
             >
-              Criar uma antologia
+              {t("criarAntologia")}
             </Link>
           </div>
         }
@@ -261,12 +265,13 @@ const TAGS_EM_ALTA = 10;
 
 // "Em alta" no corpo da tela; some quando não há tags nas últimas 24 h.
 function EmAltaDoExplorar() {
+  const t = useTranslations("Explorar");
   const tags = useEmAlta(TAGS_EM_ALTA);
   if (tags?.length === 0) return null;
   return (
     <section aria-labelledby="em-alta" className="faixa-da-folha border-b border-borda pt-3 pb-1">
       <h2 id="em-alta" className="px-4 text-xl font-bold">
-        Em alta
+        {t("emAlta")}
       </h2>
       {tags ? <ListaEmAlta tags={tags} /> : <EsqueletoDeEmAlta quantos={TAGS_EM_ALTA} />}
     </section>
@@ -274,12 +279,10 @@ function EmAltaDoExplorar() {
 }
 
 // No filtro, "outro" é o grupo das formas fora da lista.
-function nomeDoChip(forma: string): string {
-  return forma === "outro" ? "outras formas" : nomeDaForma(forma);
-}
-
-function textoDoVazio(tag: string, forma: string | null): string {
-  if (!forma) return tag ? `Nenhum poema com ${hashtag(tag)}.` : "Ainda não há poemas.";
-  const naForma = forma === "outro" ? "em outras formas" : `na forma ${nomeDaForma(forma)}`;
-  return tag ? `Nenhum poema com ${hashtag(tag)} ${naForma}.` : `Nenhum poema ${naForma}.`;
+function textoDoVazio(tag: string, forma: string | null, t: ReturnType<typeof useTranslations<"Explorar">>): string {
+  const h = hashtag(tag);
+  if (!forma) return tag ? t("vazioTag", { tag: h }) : t("vazio");
+  if (forma === "outro") return tag ? t("vazioTagOutras", { tag: h }) : t("vazioOutras");
+  const nome = nomeDaForma(forma);
+  return tag ? t("vazioTagForma", { tag: h, forma: nome }) : t("vazioForma", { forma: nome });
 }

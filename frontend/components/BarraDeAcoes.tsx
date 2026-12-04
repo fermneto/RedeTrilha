@@ -3,6 +3,7 @@
 // curtir, repostar, citar, comentar, guardar numa antologia e enviar por mensagem.
 // O PoemaCard a usa pelo `Acoes`; o RengaCard e a página da renga, pelo `AcoesDaRenga`.
 
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRef, useState } from "react";
 
@@ -13,7 +14,7 @@ import { IconeComentar } from "@/components/icones/IconeComentar";
 import { IconeCurtir } from "@/components/icones/IconeCurtir";
 import { IconeRepostar } from "@/components/icones/IconeRepostar";
 import { caminhoDaCitacao, curtir, mensagemDeFalha, repostar, type Alvo, type Renga } from "@/lib/api";
-import { contagemCurta, noPlural } from "@/lib/numeros";
+import { contagemCurta } from "@/lib/numeros";
 import { avisarAcao } from "@/lib/repercussao";
 import { lembrarAcao } from "@/lib/sessaoDoFeed";
 
@@ -56,6 +57,7 @@ export function BarraDeAcoes({
   caminhoDaConversa: string;
   contadores?: boolean;
 }) {
+  const t = useTranslations("Acoes");
   const [curti, setCurti] = useState(inicial.curti);
   const [curtidas, setCurtidas] = useState(inicial.curtidas);
   const [repostei, setRepostei] = useState(inicial.repostei);
@@ -78,7 +80,7 @@ export function BarraDeAcoes({
     } catch (e) {
       setCurti(!novo);
       setCurtidas((n) => n + (novo ? -1 : 1));
-      setErro(mensagemDeFalha(e, "não deu para curtir"));
+      setErro(mensagemDeFalha(e, t("falhaCurtir")));
     } finally {
       curtindo.current = false;
     }
@@ -98,7 +100,7 @@ export function BarraDeAcoes({
     } catch (e) {
       setRepostei(!novo);
       setReposts((n) => n + (novo ? -1 : 1));
-      setErro(mensagemDeFalha(e, "não deu para repostar"));
+      setErro(mensagemDeFalha(e, t("falhaRepostar")));
     } finally {
       repostando.current = false;
     }
@@ -118,19 +120,19 @@ export function BarraDeAcoes({
   const icone = "h-5 w-5";
   const circulo =
     "flex h-[2.125rem] w-[2.125rem] shrink-0 items-center justify-center rounded-full transition-colors duration-150 group-hover:bg-destaque/10";
-  const rotulo = (acao: string, n?: number) => (n ? `${acao} (${n})` : acao);
+  const rotulo = (acao: string, n?: number) => (n ? t("comContagem", { acao, n }) : acao);
   const linha = [
-    [curtidas, "curtida", "curtidas"],
-    [reposts, "repost", "reposts"],
-    [comentarios, "comentário", "comentários"],
+    [curtidas, "curtidas"],
+    [reposts, "reposts"],
+    [comentarios, "comentarios"],
   ] as const;
   return (
     <div className="mt-1">
       {contadores && (
         <p className="mb-1 flex flex-wrap gap-x-4 text-sm text-tinta-suave tabular-nums" aria-live="polite">
-          {linha.map(([n, um, varios]) => (
-            <span key={um}>
-              <strong className="font-semibold text-tinta">{n}</strong> {noPlural(n, um, varios)}
+          {linha.map(([n, chave]) => (
+            <span key={chave}>
+              <strong className="font-semibold text-tinta">{n}</strong> {t(chave, { n })}
             </span>
           ))}
         </p>
@@ -140,8 +142,8 @@ export function BarraDeAcoes({
           type="button"
           onClick={alternarCurtida}
           aria-pressed={curti}
-          aria-label={rotulo("curtir", curtidas)}
-          title="curtir"
+          aria-label={rotulo(t("curtir"), curtidas)}
+          title={t("curtir")}
           className={`${botao} ${curti ? "text-destaque" : ""}`}
         >
           <span className={circulo}>
@@ -153,8 +155,8 @@ export function BarraDeAcoes({
           type="button"
           onClick={alternarRepost}
           aria-pressed={repostei}
-          aria-label={rotulo("repostar", reposts)}
-          title="repostar"
+          aria-label={rotulo(t("repostar"), reposts)}
+          title={t("repostar")}
           className={`${botao} ${repostei ? "text-destaque" : ""}`}
         >
           <span className={circulo}>
@@ -162,15 +164,15 @@ export function BarraDeAcoes({
           </span>
           {!contadores && <Contador n={reposts} />}
         </button>
-        <Link href={caminhoDaCitacao(alvo)} aria-label="citar" title="citar" className={botao}>
+        <Link href={caminhoDaCitacao(alvo)} aria-label={t("citar")} title={t("citar")} className={botao}>
           <span className={circulo}>
             <IconeCitar className={icone} />
           </span>
         </Link>
         <Link
           href={caminhoDaConversa}
-          aria-label={rotulo("comentar", comentarios)}
-          title="comentar"
+          aria-label={rotulo(t("comentar"), comentarios)}
+          title={t("comentar")}
           className={botao}
         >
           <span className={circulo}>

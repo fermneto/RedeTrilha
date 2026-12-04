@@ -3,6 +3,7 @@
 // mesma forma (soneto, haicai...), tirados do Explorar. Sem forma que diga
 // algo ("outro") ou sem poemas de outros, o bloco não aparece.
 
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 
@@ -15,6 +16,7 @@ const QUANTOS = 3;
 const DO_EXPLORAR = 12;
 
 export function DaMesmaForma({ poema }: { poema: Post }) {
+  const t = useTranslations("Mais");
   const forma = poema.forma && poema.forma !== "outro" ? poema.forma : null;
   const [poemas, setPoemas] = useState<Post[]>([]);
   const idDoTitulo = useId();
@@ -36,7 +38,7 @@ export function DaMesmaForma({ poema }: { poema: Post }) {
   return (
     <section aria-labelledby={idDoTitulo} className="mt-10">
       <h2 id={idDoTitulo} className="text-sm font-bold">
-        Da mesma forma: {nomeDaForma(forma)}
+        {t("mesmaForma", { forma: nomeDaForma(forma) })}
       </h2>
       <ul className="mt-2">
         {poemas.map((p) => (
@@ -47,7 +49,7 @@ export function DaMesmaForma({ poema }: { poema: Post }) {
         href={caminhoDaForma(forma)}
         className="mt-1 inline-flex min-h-11 items-center text-[0.8125rem] font-semibold text-destaque hover:underline"
       >
-        mais poemas desta forma no Explorar
+        {t("maisForma")}
       </Link>
     </section>
   );

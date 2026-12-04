@@ -1,8 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import { Literata, Schibsted_Grotesk } from "next/font/google";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale, getTranslations } from "next-intl/server";
 
 import { Layout } from "@/components/Layout";
-import { DESCRICAO, NOME, SITE } from "@/lib/cartao";
+import { NOME, SITE } from "@/lib/cartao";
+import { LOCALE_INTL, type Lingua } from "@/lib/lingua";
 import { SCRIPT_DO_TEMA } from "@/lib/tema";
 import "./globals.css";
 
@@ -27,14 +30,18 @@ const sans = Schibsted_Grotesk({
 // trocam título, descrição e imagem no layout.tsx da rota (lib/cartaoServidor.tsx).
 // O ícone, o apple-icon, o manifest e a imagem do cartão vêm dos arquivos de
 // app/ (icon.svg, favicon.ico, apple-icon.png, manifest.ts, opengraph-image.tsx).
-export const metadata: Metadata = {
-  metadataBase: new URL(SITE),
-  title: { default: NOME, template: `%s · ${NOME}` },
-  description: DESCRICAO,
-  applicationName: NOME,
-  openGraph: { siteName: NOME, locale: "pt_BR", type: "website", title: NOME, description: DESCRICAO, url: "/" },
-  twitter: { card: "summary_large_image", title: NOME, description: DESCRICAO },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const lingua = (await getLocale()) as Lingua;
+  const descricao = (await getTranslations("Site"))("descricao");
+  return {
+    metadataBase: new URL(SITE),
+    title: { default: NOME, template: `%s · ${NOME}` },
+    description: descricao,
+    applicationName: NOME,
+    openGraph: { siteName: NOME, locale: LOCALE_INTL[lingua].replace("-", "_"), type: "website", title: NOME, description: descricao, url: "/" },
+    twitter: { card: "summary_large_image", title: NOME, description: descricao },
+  };
+}
 
 // A cor da barra do navegador no celular: o papel, claro ou escuro (globals.css).
 export const viewport: Viewport = {
@@ -44,17 +51,21 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  // A língua da interface: o cookie das Preferências ou a do navegador (i18n/request.ts).
+  const lingua = (await getLocale()) as Lingua;
   return (
     // O data-tema do <html> vem do script, antes da hidratação (lib/tema.ts).
-    <html lang="pt-BR" className={`${serifada.variable} ${sans.variable}`} suppressHydrationWarning>
+    <html lang={LOCALE_INTL[lingua]} className={`${serifada.variable} ${sans.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_DO_TEMA }} />
       </head>
       <body>
-        <Layout>{children}</Layout>
+        <NextIntlClientProvider>
+          <Layout>{children}</Layout>
+        </NextIntlClientProvider>
       </body>
     </html>
   );

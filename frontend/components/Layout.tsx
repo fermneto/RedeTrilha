@@ -1,6 +1,7 @@
 "use client";
 // Client component só para ler o pathname; as páginas (children) continuam como são.
 
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
@@ -32,6 +33,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
 function Moldura({ children }: { children: React.ReactNode }) {
   const caminho = usePathname();
+  const t = useTranslations("Nav");
   const logado = useSyncExternalStore<boolean | null>(assinarSessao, temToken, semSessaoNoServidor);
 
   // O onboarding (/boas-vindas e /boas-vindas/quem-seguir) é um momento à parte:
@@ -52,7 +54,7 @@ function Moldura({ children }: { children: React.ReactNode }) {
       <div className="flex min-h-dvh flex-col items-center px-4 py-12 sm:justify-center">
         <Link
           href="/"
-          aria-label="Verso, início"
+          aria-label={t("versoInicio")}
           data-sai="sumir"
           className="mb-8 rounded-lg font-serifada text-5xl leading-none font-semibold italic tracking-tight"
         >

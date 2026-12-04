@@ -9,6 +9,7 @@
 // Na aba Poetas do Explorar, o mesmo campo (CampoDaBusca, com a mesma casca) filtra o
 // Acervo pelo nome: ver BuscaDosPoetas em components/Acervo.tsx.
 
+import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 
@@ -27,7 +28,6 @@ import {
   type PoetaDoAcervo,
   type TagEncontrada,
 } from "@/lib/api";
-import { noPlural } from "@/lib/numeros";
 
 // A casca do campo, a mesma na busca geral e na dos poetas (CampoDaBusca).
 const CASCA =
@@ -66,6 +66,7 @@ export function BuscaDoExplorar({
   };
   const idCampo = useId();
   const idLista = useId();
+  const tb = useTranslations("Busca");
   const [termo, setTermo] = useState(tagAtual ? hashtag(tagAtual) : "");
   const [resultados, setResultados] = useState<Resultados>(VAZIO);
   // O termo que os resultados respondem: "" = nada buscado ainda.
@@ -163,15 +164,18 @@ export function BuscaDoExplorar({
   const aviso = !mostrando
     ? ""
     : opcoes.length === 0
-      ? "nada encontrado"
-      : [contar(resultados.tags.length, "tag", "tags"), contar(resultados.poetas.length, "poeta", "poetas")]
+      ? tb("nada")
+      : [
+          resultados.tags.length ? tb("nTags", { n: resultados.tags.length }) : "",
+          resultados.poetas.length ? tb("nPoetas", { n: resultados.poetas.length }) : "",
+        ]
           .filter(Boolean)
-          .join(" e ");
+          .join(tb("e"));
 
   return (
-    <form role="search" aria-label="Buscar no Verso" onSubmit={enviar} className={`relative px-4 ${naColuna ? "pt-2" : "py-2"}`}>
+    <form role="search" aria-label={tb("noVerso")} onSubmit={enviar} className={`relative px-4 ${naColuna ? "pt-2" : "py-2"}`}>
       <label htmlFor={idCampo} className="sr-only">
-        Buscar tag ou poeta (nome ou @username)
+        {tb("rotulo")}
       </label>
       <div className={CASCA}>
         <IconeBuscar className="h-5 w-5 shrink-0" />
@@ -194,7 +198,7 @@ export function BuscaDoExplorar({
           onFocus={() => setAberta(true)}
           onBlur={() => setAberta(false)}
           onKeyDown={teclar}
-          placeholder="Buscar #tag ou poeta"
+          placeholder={tb("placeholder")}
           autoCapitalize="none"
           autoComplete="off"
           spellCheck={false}
@@ -204,7 +208,7 @@ export function BuscaDoExplorar({
           <button
             type="button"
             onClick={apagar}
-            aria-label="Apagar a busca"
+            aria-label={tb("apagar")}
             className={BOTAO_APAGAR}
           >
             <IconeFechar className="h-5 w-5" />
@@ -219,27 +223,27 @@ export function BuscaDoExplorar({
       <div
         id={idLista}
         role="listbox"
-        aria-label="Resultados da busca"
+        aria-label={tb("resultados")}
         hidden={!mostrando}
         // Clicar numa opção não tira o foco do campo (senão o blur fecharia a lista antes).
         onMouseDown={(e) => e.preventDefault()}
         className={`absolute top-full z-20 inset-x-4 ${naColuna ? "mt-1" : ""} max-h-[min(70dvh,32rem)] overflow-y-auto rounded-xl border border-borda bg-papel-alto py-1 [scrollbar-width:thin]`}
       >
         {opcoes.length === 0 ? (
-          <p className="px-4 py-3 text-sm text-tinta-suave">Nenhuma tag ou poeta com “{limpo}”.</p>
+          <p className="px-4 py-3 text-sm text-tinta-suave">{tb("nenhum", { termo: limpo })}</p>
         ) : (
           <>
-            <Grupo titulo="Tags" mostrar={resultados.tags.length > 0}>
+            <Grupo titulo={tb("tags")} mostrar={resultados.tags.length > 0}>
               {resultados.tags.map((t, i) => (
                 <OpcaoDaLista key={t.tag} id={idDaOpcao(i)} ativa={ativa === i} aoEscolher={() => escolher(opcoes[i])}>
                   <span className="block font-bold break-words">{hashtag(t.tag)}</span>
                   <span className="block text-[0.8125rem] text-tinta-suave tabular-nums">
-                    {t.poemas} {noPlural(t.poemas, "poema", "poemas")}
+                    {tb("nPoemas", { n: t.poemas })}
                   </span>
                 </OpcaoDaLista>
               ))}
             </Grupo>
-            <Grupo titulo="Poetas" mostrar={resultados.poetas.length > 0}>
+            <Grupo titulo={tb("poetas")} mostrar={resultados.poetas.length > 0}>
               {resultados.poetas.map((p, j) => {
                 const i = resultados.tags.length + j;
                 return (
@@ -262,7 +266,7 @@ export function BuscaDoExplorar({
                 ativa={ativa === indiceDoAcervo}
                 aoEscolher={() => escolher({ tipo: "acervo", q: termoDoPoeta })}
               >
-                <span className="text-sm font-semibold text-destaque">ver todos os poetas</span>
+                <span className="text-sm font-semibold text-destaque">{tb("verTodos")}</span>
               </OpcaoDaLista>
             </Grupo>
           </>
@@ -290,6 +294,7 @@ export function CampoDaBusca({
   aoApagar: () => void;
 }) {
   const idCampo = useId();
+  const tb = useTranslations("Busca");
   return (
     <form
       role="search"
@@ -326,7 +331,7 @@ export function CampoDaBusca({
               aoApagar();
               document.getElementById(idCampo)?.focus();
             }}
-            aria-label="Apagar a busca"
+            aria-label={tb("apagar")}
             className={BOTAO_APAGAR}
           >
             <IconeFechar className="h-5 w-5" />
@@ -335,11 +340,6 @@ export function CampoDaBusca({
       </div>
     </form>
   );
-}
-
-function contar(n: number, um: string, varios: string): string {
-  if (n === 0) return "";
-  return `${n} ${noPlural(n, um, varios)}`;
 }
 
 function Grupo({ titulo, mostrar, children }: { titulo: string; mostrar: boolean; children: React.ReactNode }) {

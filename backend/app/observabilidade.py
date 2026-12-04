@@ -13,6 +13,8 @@ import os
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
+from app.i18n import em_ingles, lingua_do_cabecalho
+
 logger = logging.getLogger("verso.erros")
 
 
@@ -46,4 +48,8 @@ async def erro_interno(request: Request, erro: Exception) -> JSONResponse:
             ensure_ascii=False,
         )
     )
-    return JSONResponse(status_code=500, content={"detail": "Erro interno do servidor."})
+    # Este handler roda fora do middleware da língua: lê o cabeçalho direto.
+    mensagem = "Erro interno do servidor."
+    if lingua_do_cabecalho(request.headers.get("accept-language")) == "en":
+        mensagem = em_ingles(mensagem)
+    return JSONResponse(status_code=500, content={"detail": mensagem})

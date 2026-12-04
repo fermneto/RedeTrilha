@@ -15,6 +15,7 @@
 // Só montam as páginas da folha atual (e as da próxima, durante a virada): a
 // página que sai continua montada até a folha deitar, sem recarregar nada.
 
+import { useTranslations } from "next-intl";
 import {
   createContext,
   type ReactNode,
@@ -125,12 +126,15 @@ type Props = {
 export function CadernoFolhas({
   folhas,
   aoChegar,
-  anterior = "página anterior",
-  proxima = "próxima página",
+  anterior,
+  proxima,
   abrirComoNova = false,
   abrirEm,
   aoMudar,
 }: Props) {
+  const t = useTranslations("Folhas");
+  anterior ??= t("paginaAnterior");
+  proxima ??= t("proximaPagina");
   const duplo = useDuplo();
   const [pos, setPos] = useState<Posicao>(abrirEm ?? { folha: 0, lado: "e" });
   const [virada, setVirada] = useState<Virada | null>(null);
@@ -186,8 +190,8 @@ export function CadernoFolhas({
       const f = folhas[para.folha];
       setAviso(
         para.lado === "d" && !duplo
-          ? (f.rotuloDaDireita ?? `continuação de ${f.rotulo}`)
-          : `${f.rotulo}, página ${duplo ? para.folha * 2 + 1 : indiceNaPista(para) + 1}`,
+          ? (f.rotuloDaDireita ?? t("continuacao", { rotulo: f.rotulo }))
+          : t("pagina", { rotulo: f.rotulo, n: duplo ? para.folha * 2 + 1 : indiceNaPista(para) + 1 }),
       );
     },
     [virada, folhas, atual, duplo],
@@ -376,7 +380,7 @@ export function CadernoFolhas({
           const nova = abrirComoNova && vista && p.folha === 0 && p.lado === "e" ? `folha-nova${p.slot === "u" ? "-u" : ""}` : "";
           const f = folhas[p.folha];
           const comPe = total > 1;
-          const rotulo = p.lado === "d" ? (f.rotuloDaDireita ?? `continuação de ${f.rotulo}`) : f.rotulo;
+          const rotulo = p.lado === "d" ? (f.rotuloDaDireita ?? t("continuacao", { rotulo: f.rotulo })) : f.rotulo;
           return (
             <section
               key={p.chave}
@@ -437,6 +441,7 @@ function PeDaPagina({
   aoVoltar: () => void;
   aoAvancar: () => void;
 }) {
+  const t = useTranslations("Folhas");
   const botao =
     "flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-tinta-suave transition-colors duration-150 hover:bg-tinta/7 hover:text-tinta disabled:cursor-default disabled:opacity-0";
   return (
@@ -450,7 +455,7 @@ function PeDaPagina({
           data-virar="anterior"
           onClick={aoVoltar}
           disabled={anterior === null}
-          aria-label={anterior ?? "início do caderno"}
+          aria-label={anterior ?? t("inicio")}
           title={anterior ?? undefined}
           className={botao}
         >
@@ -468,7 +473,7 @@ function PeDaPagina({
           data-virar="proxima"
           onClick={aoAvancar}
           disabled={proxima === null}
-          aria-label={proxima ?? "fim do caderno"}
+          aria-label={proxima ?? t("fim")}
           title={proxima ?? undefined}
           className={botao}
         >

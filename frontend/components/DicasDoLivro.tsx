@@ -15,6 +15,7 @@
 // já está na página (o botão de virar, a barra de ações presa no topo da
 // conversa, a navegação "Principal"). Só quem tem conta vê as dicas.
 
+import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
 import {
   createContext,
@@ -74,11 +75,11 @@ function ancoraDa(dica: Dica, lugar: LugarDasDicas): HTMLElement | null {
     case "acoes":
       return achar("[data-a-vista] .acoes-presas");
     case "lombada":
-      return achar('nav[aria-label="Principal"] ul');
+      return achar('nav[data-nav="principal"] ul');
     case "escrever":
       return lugar === "escrever"
-        ? achar('nav[aria-label="O que escrever"] ul')
-        : achar('nav[aria-label="Principal"] a[href="/escrever"]');
+        ? achar('nav[data-nav="o-que-escrever"] ul')
+        : achar('nav[data-nav="principal"] a[href="/escrever"]');
   }
 }
 
@@ -243,7 +244,8 @@ function Nota({
   const focoAntes = useRef<Element | null>(null);
   const focou = useRef(false);
   const id = useId();
-  const texto = TEXTOS[dica](duplo, lugar);
+  const t = useTranslations("Dicas");
+  const texto = useTextos()[dica](duplo, lugar);
 
   // A nota acompanha a âncora (a coluna rola, a janela muda de tamanho, a barra
   // de ações desce): mede a cada quadro e só re-renderiza quando algo mudou.
@@ -368,7 +370,7 @@ function Nota({
           <button
             type="button"
             onClick={aoDispensar}
-            aria-label="fechar a dica"
+            aria-label={t("fechar")}
             className="-mt-1.5 -mr-3 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-tinta-suave transition-colors duration-150 hover:bg-tinta/7 hover:text-tinta"
           >
             <IconeFechar className="h-[1.125rem] w-[1.125rem]" />
@@ -383,14 +385,14 @@ function Nota({
             onClick={aoDispensarTodas}
             className="-ml-3 inline-flex min-h-11 cursor-pointer items-center rounded-full px-3 text-sm text-tinta-suave transition-colors duration-150 hover:bg-tinta/7 hover:text-tinta"
           >
-            dispensar todas
+            {t("dispensarTodas")}
           </button>
           <button
             type="button"
             onClick={aoDispensar}
             className="-mr-3 inline-flex min-h-11 cursor-pointer items-center rounded-full px-3 text-sm font-bold text-destaque transition-colors duration-150 hover:bg-destaque/8"
           >
-            entendi
+            {t("entendi")}
           </button>
         </div>
       </div>
@@ -407,48 +409,43 @@ function Tecla({ children }: { children: ReactNode }) {
   );
 }
 
-const CAMINHOS: { Icone: (props: PropsIcone) => ReactNode; nome: string; descricao: string }[] = [
-  { Icone: IconeInicio, nome: "Início", descricao: "o livro que se folheia" },
-  { Icone: IconeExplorar, nome: "Explorar", descricao: "poetas, formas, rengas e antologias" },
-  { Icone: IconeAvisos, nome: "Avisos", descricao: "quem curtiu, comentou ou seguiu você" },
-  { Icone: IconeMensagens, nome: "Mensagens", descricao: "as conversas a dois" },
-  { Icone: IconePerfil, nome: "Perfil", descricao: "seus poemas, rascunhos e preferências" },
+const CAMINHOS: { Icone: (props: PropsIcone) => ReactNode; chave: "inicio" | "explorar" | "avisos" | "mensagens" | "perfil" }[] = [
+  { Icone: IconeInicio, chave: "inicio" },
+  { Icone: IconeExplorar, chave: "explorar" },
+  { Icone: IconeAvisos, chave: "avisos" },
+  { Icone: IconeMensagens, chave: "mensagens" },
+  { Icone: IconePerfil, chave: "perfil" },
 ];
 
-const TEXTOS: Record<Dica, (duplo: boolean, lugar: LugarDasDicas) => { titulo: string; corpo: ReactNode }> = {
+type Textos = Record<Dica, (duplo: boolean, lugar: LugarDasDicas) => { titulo: string; corpo: ReactNode }>;
+
+function useTextos(): Textos {
+  const t = useTranslations("Dicas");
+  const tecla = (c: ReactNode) => <Tecla>{c}</Tecla>;
+  return {
   virar_pagina: (duplo) => ({
-    titulo: "Cada poema é uma página",
-    corpo: duplo ? (
-      <p>
-        Para folhear, use as setas <Tecla>←</Tecla> <Tecla>→</Tecla>, a seta no canto da página ou arraste a folha
-        pelo pé. No touchpad, deslize dois dedos para o lado.
-      </p>
-    ) : (
-      <p>
-        Para folhear, arraste a folha para o lado ou toque na seta do canto. Depois de cada poema vem a página da
-        conversa sobre ele.
-      </p>
-    ),
+    titulo: t("virarTitulo"),
+    corpo: duplo ? <p>{t.rich("virarDuplo", { tecla })}</p> : <p>{t("virarCelular")}</p>,
   }),
   acoes: (duplo) => ({
-    titulo: duplo ? "Na página ao lado, a conversa" : "Aqui, a conversa sobre o poema",
+    titulo: duplo ? t("acoesTituloDuplo") : t("acoesTitulo"),
     corpo: (
       <>
-        <p>Curta, reposte, cite, guarde numa antologia ou comente.</p>
-        <p>Para falar de um trecho, selecione os versos no próprio poema: o comentário fica preso a eles.</p>
+        <p>{t("acoes1")}</p>
+        <p>{t("acoes2")}</p>
       </>
     ),
   }),
   lombada: (duplo) => ({
-    titulo: duplo ? "Na lombada, os caminhos" : "Na borda do livro, os caminhos",
+    titulo: duplo ? t("lombadaTituloDuplo") : t("lombadaTitulo"),
     corpo: (
       <ul className="space-y-1.5">
-        {CAMINHOS.map(({ Icone, nome, descricao }) => (
-          <li key={nome} className="flex items-baseline gap-2.5">
+        {CAMINHOS.map(({ Icone, chave }) => (
+          <li key={chave} className="flex items-baseline gap-2.5">
             <Icone className="h-4 w-4 shrink-0 translate-y-0.5 text-tinta-suave" />
             <span>
-              <span className="font-semibold">{nome}</span>
-              <span className="text-tinta-suave">: {descricao}</span>
+              <span className="font-semibold">{t(`${chave}Nome`)}</span>
+              <span className="text-tinta-suave">: {t(`${chave}Desc`)}</span>
             </span>
           </li>
         ))}
@@ -456,24 +453,15 @@ const TEXTOS: Record<Dica, (duplo: boolean, lugar: LugarDasDicas) => { titulo: s
     ),
   }),
   escrever: (_, lugar) => ({
-    titulo: lugar === "escrever" ? "Um poema, ou uma renga" : "Para escrever",
-    corpo:
-      lugar === "escrever" ? (
-        <p>
-          O poema não tem limite de tamanho, e as quebras de linha ficam como você deixar. Troque para Renga para
-          começar um poema a várias mãos: você escreve a primeira estrofe, e outros poetas continuam, um de cada vez.
-        </p>
-      ) : (
-        <p>
-          Este botão abre uma página em branco para o seu poema, sem limite de tamanho. No alto dela, troque Poema por
-          Renga para começar um poema a várias mãos: você escreve a primeira estrofe, e outros poetas continuam.
-        </p>
-      ),
+    titulo: lugar === "escrever" ? t("escreverTituloAqui") : t("escreverTitulo"),
+    corpo: lugar === "escrever" ? <p>{t("escreverAqui")}</p> : <p>{t("escreverBotao")}</p>,
   }),
-};
+  };
+}
 
 // Nas Preferências: zera as dicas vistas, que voltam aos poucos, a partir do Início.
 export function ReverAsDicas() {
+  const t = useTranslations("Dicas");
   const [estado, setEstado] = useState<"parado" | "zerando" | "pronto" | "erro">("parado");
 
   async function rever() {
@@ -490,11 +478,10 @@ export function ReverAsDicas() {
   return (
     <section aria-labelledby="dicas-do-livro" className="px-4 pt-6 pb-10">
       <h2 id="dicas-do-livro" className="border-b border-borda pb-2 text-sm font-semibold">
-        Dicas do livro
+        {t("secao")}
       </h2>
       <p className="mt-3 max-w-[56ch] text-sm text-tinta-suave">
-        As notas sobre folhear, conversar, a lombada e escrever aparecem uma vez cada. Para lê-las de novo, elas voltam
-        aos poucos, a partir do Início.
+        {t("secaoTexto")}
       </p>
       <button
         type="button"
@@ -502,11 +489,11 @@ export function ReverAsDicas() {
         disabled={estado === "zerando"}
         className="-ml-4 mt-2 inline-flex min-h-11 cursor-pointer items-center rounded-full px-4 text-sm font-bold text-destaque transition-colors duration-150 hover:bg-destaque/8 disabled:cursor-wait disabled:opacity-60"
       >
-        {estado === "zerando" ? "um instante..." : "rever as dicas"}
+        {estado === "zerando" ? t("umInstante") : t("rever")}
       </button>
       <p role="status" className="text-sm text-tinta-suave">
-        {estado === "pronto" && "Pronto: as dicas voltam a aparecer, uma de cada vez."}
-        {estado === "erro" && <span className="text-destaque">Não deu para rever as dicas. Tente de novo.</span>}
+        {estado === "pronto" && t("pronto")}
+        {estado === "erro" && <span className="text-destaque">{t("erro")}</span>}
       </p>
     </section>
   );

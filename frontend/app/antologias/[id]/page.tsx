@@ -5,6 +5,7 @@
 // da esquerda e a ficha dela (quem reuniu, quando, quantos poemas, as outras da
 // mesma pessoa) na da direita; no celular, a ficha é a página seguinte.
 
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
@@ -38,7 +39,6 @@ import {
   type RengaDetalhe,
 } from "@/lib/api";
 import { textoSemMarcas } from "@/lib/marcas";
-import { noPlural } from "@/lib/numeros";
 
 // A moldura das rotas que não desenham as próprias folhas (components/Caderno.tsx).
 const MOLDURA = "flex min-h-full flex-col px-(--recuo-da-folha) pb-6";
@@ -53,16 +53,17 @@ function Folha({
   esquerda: React.ReactNode;
   direita?: React.ReactNode;
 }) {
+  const t = useTranslations("AntologiaPagina");
   return (
     <CadernoFolhas
       key={rotulo}
-      anterior="voltar à antologia"
-      proxima="ver a ficha da antologia"
+      anterior={t("voltar")}
+      proxima={t("verFicha")}
       folhas={[
         {
           chave: "antologia",
           rotulo,
-          rotuloDaDireita: "ficha da antologia",
+          rotuloDaDireita: t("ficha"),
           esquerda: <div className={MOLDURA}>{esquerda}</div>,
           direita,
         },
@@ -72,6 +73,7 @@ function Folha({
 }
 
 export default function AntologiaPage() {
+  const t = useTranslations("AntologiaPagina");
   const router = useRouter();
   const id = Number(useParams<{ id: string }>().id);
   const [antologia, setAntologia] = useState<AntologiaDetalhe | null>(null);
@@ -95,7 +97,7 @@ export default function AntologiaPage() {
       .catch((e) => {
         // Privada de outra pessoa também dá 404: a tela não revela que ela existe.
         if (ehNaoEncontrado(e)) setNaoExiste(true);
-        else setErro(mensagemDeFalha(e, "não deu para carregar a antologia"));
+        else setErro(mensagemDeFalha(e, t("falha")));
       });
   }, [id, router]);
 
@@ -109,22 +111,22 @@ export default function AntologiaPage() {
     [id],
   );
 
-  const cabecalho = <CabecalhoPagina titulo="Antologia" comoTitulo={false} voltar />;
+  const cabecalho = <CabecalhoPagina titulo={t("antologia")} comoTitulo={false} voltar />;
   if (naoExiste)
     return (
       <Folha
-        rotulo="antologia não encontrada"
+        rotulo={t("naoEncontradaRotulo")}
         esquerda={
           <>
             {cabecalho}
             <div className="px-4 py-10 text-center">
-              <h1 className="font-serifada text-xl">Antologia não encontrada</h1>
-              <p className="mt-1 text-sm text-tinta-suave">Ela pode ter sido apagada ou ser privada.</p>
+              <h1 className="font-serifada text-xl">{t("naoEncontrada")}</h1>
+              <p className="mt-1 text-sm text-tinta-suave">{t("apagadaOuPrivada")}</p>
               <Link
                 href="/antologias"
                 className="mt-4 inline-flex min-h-11 items-center text-sm text-destaque hover:underline"
               >
-                ver minhas antologias
+                {t("verMinhas")}
               </Link>
             </div>
           </>
@@ -146,7 +148,7 @@ export default function AntologiaPage() {
   if (!antologia)
     return (
       <Folha
-        rotulo="carregando a antologia"
+        rotulo={t("carregando")}
         esquerda={
           <>
             {cabecalho}
@@ -166,7 +168,7 @@ export default function AntologiaPage() {
 
   return (
     <Folha
-      rotulo={`antologia ${antologia.nome}`}
+      rotulo={t("rotulo", { nome: antologia.nome })}
       direita={
         <div className="surgir">
           <FichaDaAntologia antologia={antologia} />
@@ -179,7 +181,7 @@ export default function AntologiaPage() {
             {editando ? (
               <AntologiaFormulario
                 inicial={antologia}
-                textoDoBotao="Salvar"
+                textoDoBotao={t("salvar")}
                 aoEnviar={async (dados) => {
                   const nova = await editarAntologia(antologia.id, dados);
                   setAntologia((a) => a && { ...a, ...nova });
@@ -202,10 +204,10 @@ export default function AntologiaPage() {
 
           {itens.length === 0 ? (
             <div className="px-4 py-12 text-center">
-              <p className="font-serifada text-lg">Nenhum poema nesta antologia ainda.</p>
+              <p className="font-serifada text-lg">{t("nenhumPoema")}</p>
               {dono && (
                 <p className="mx-auto mt-1 max-w-sm text-sm text-tinta-suave">
-                  Nos poemas do feed, use o botão “adicionar à antologia” para trazê-los para cá.
+                  {t("dica")}
                 </p>
               )}
               {dono && (
@@ -213,14 +215,14 @@ export default function AntologiaPage() {
                   href="/"
                   className="mt-4 inline-flex min-h-11 items-center rounded-full border border-borda px-5 text-sm font-semibold realce"
                 >
-                  Ir para o feed
+                  {t("irFeed")}
                 </Link>
               )}
             </div>
           ) : (
             <>
               {itens.length > 1 && <Indice itens={itens} />}
-              <h2 className="sr-only">Poemas</h2>
+              <h2 className="sr-only">{t("poemas")}</h2>
               <ol className="lista-da-folha divide-y divide-borda border-b border-borda">
                 {itens.map((item) => (
                   <li
@@ -233,7 +235,7 @@ export default function AntologiaPage() {
                         <PoemaCard post={item.poema} />
                         {dono && (
                           <TirarDaAntologia
-                            qual={qualPoema(item.poema)}
+                            qual={qualPoema(item.poema, t)}
                             aoTirar={() => tirar({ tipo: "poema", id: item.poema.id })}
                           />
                         )}
@@ -243,7 +245,7 @@ export default function AntologiaPage() {
                         <RengaCard renga={item.renga} />
                         {dono && (
                           <TirarDaAntologia
-                            qual={`a renga “${item.renga.titulo}”`}
+                            qual={t("qualRenga", { titulo: item.renga.titulo })}
                             aoTirar={() => tirar({ tipo: "renga", id: item.renga.id })}
                             recuo={false}
                           />
@@ -273,9 +275,11 @@ function semOAlvo(antologia: AntologiaDetalhe, alvo: Alvo): AntologiaDetalhe {
 }
 
 // O nome do poema no botão de tirar (repost puro mostra o original).
-function qualPoema(poema: Post): string {
+function qualPoema(poema: Post, t: ReturnType<typeof useTranslations<"AntologiaPagina">>): string {
   const original = poema.repost_de && poema.texto === "" ? poema.repost_de : poema;
-  return original.titulo ? `“${original.titulo}”` : `o poema de @${original.autor.username}`;
+  return original.titulo
+    ? t("qualTitulo", { titulo: original.titulo })
+    : t("qualDe", { username: original.autor.username });
 }
 
 // Um poema ou uma renga da antologia.
@@ -306,10 +310,13 @@ function primeiroVerso(texto: string): string {
 }
 
 // O que o índice mostra de cada item: a renga pelo título, com os autores dela.
-function linhaDoIndice(item: Item): { titulo: string | null; primeiro: string; autor: string } {
+function linhaDoIndice(
+  item: Item,
+  t: ReturnType<typeof useTranslations<"AntologiaPagina">>,
+): { titulo: string | null; primeiro: string; autor: string } {
   if (item.tipo === "renga") {
     const { renga } = item;
-    return { titulo: renga.titulo, primeiro: "", autor: `renga de ${renga.autores.map((a) => a.name).join(", ")}` };
+    return { titulo: renga.titulo, primeiro: "", autor: t("rengaDe", { nomes: renga.autores.map((a) => a.name).join(", ") }) };
   }
   const poema = poemaVisivel(item.poema);
   return {
@@ -326,6 +333,7 @@ const POEMAS_NO_INDICE_ABERTO = 8;
 // O índice da antologia, na ordem em que os poemas entraram: cada linha leva
 // ao poema mais abaixo na página.
 function Indice({ itens }: { itens: Item[] }) {
+  const t = useTranslations("AntologiaPagina");
   const longa = itens.length > POEMAS_NO_INDICE_ABERTO;
   const [aberto, setAberto] = useState(!longa);
   const idLista = useId();
@@ -341,8 +349,8 @@ function Indice({ itens }: { itens: Item[] }) {
             onClick={() => setAberto((a) => !a)}
             className="-mx-2 -my-3 flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-2 realce"
           >
-            Índice
-            <span className="font-normal text-tinta-suave tabular-nums">{itens.length} poemas</span>
+            {t("indice")}
+            <span className="font-normal text-tinta-suave tabular-nums">{t("nPoemas", { n: itens.length })}</span>
             <svg
               aria-hidden="true"
               viewBox="0 0 24 24"
@@ -359,12 +367,12 @@ function Indice({ itens }: { itens: Item[] }) {
         </h2>
       ) : (
         <h2 id="indice-da-antologia" className="text-sm font-bold">
-          Índice
+          {t("indice")}
         </h2>
       )}
       <ol id={idLista} hidden={longa && !aberto} className="mt-2">
         {itens.map((item, i) => {
-          const { titulo, primeiro, autor } = linhaDoIndice(item);
+          const { titulo, primeiro, autor } = linhaDoIndice(item, t);
           return (
             <li key={ancora(item)}>
               <a
@@ -381,7 +389,7 @@ function Indice({ itens }: { itens: Item[] }) {
                     </span>
                   ) : (
                     <span className="block truncate font-serifada italic group-hover:underline">
-                      {primeiro || "poema sem título"}
+                      {primeiro || t("semTitulo")}
                     </span>
                   )}
                   <span className="block truncate text-[0.8125rem] text-tinta-suave">{autor}</span>
@@ -406,6 +414,8 @@ function Cabecalho({
   aoEditar: () => void;
   aoApagar: () => Promise<void>;
 }) {
+  const ta = useTranslations("Antologia");
+  const t = useTranslations("AntologiaPagina");
   const { duplo } = useFolhas();
   return (
     <header>
@@ -420,11 +430,11 @@ function Cabecalho({
       {/* Na página dupla, quem reuniu e quantos poemas ficam na ficha, à direita. */}
       {!duplo && (
         <p className="mt-4 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-tinta-suave">
-          <span>reunida por</span>
+          <span>{t("reunidaPor")}</span>
           <NomeAutor usuario={antologia.dono} className="font-semibold text-tinta" />
           <span aria-hidden="true">·</span>
           <span className="tabular-nums">
-            {antologia.qtd} {noPlural(antologia.qtd, "poema", "poemas")}
+            {ta("nPoemas", { n: antologia.qtd })}
           </span>
           {!antologia.publica && (
             <span className="inline-flex items-center gap-x-1.5">
@@ -446,7 +456,8 @@ function Cabecalho({
 // "apagar" pede confirmação ali mesmo (ConfirmacaoInline): vira
 // "apagar a antologia? sim / não"; Esc ou clique fora cancelam.
 function AcoesDoDono({ aoEditar, aoApagar }: { aoEditar: () => void; aoApagar: () => Promise<void> }) {
-  const { ocupado: apagando, erro, executar } = useAcaoAssincrona("não deu para apagar a antologia");
+  const t = useTranslations("AntologiaPagina");
+  const { ocupado: apagando, erro, executar } = useAcaoAssincrona(t("falhaApagar"));
   const apagar = () => executar(aoApagar);
 
   const acao = "min-h-11 cursor-pointer text-sm text-tinta-suave hover:text-tinta disabled:opacity-50";
@@ -454,17 +465,17 @@ function AcoesDoDono({ aoEditar, aoApagar }: { aoEditar: () => void; aoApagar: (
     <div>
       <div className="flex items-center gap-5">
         <button type="button" onClick={aoEditar} disabled={apagando} className={acao}>
-          editar
+          {t("editar")}
         </button>
         <ConfirmacaoInline
-          pergunta="apagar a antologia?"
-          rotulo={apagando ? "apagando..." : "apagar"}
+          pergunta={t("apagarPergunta")}
+          rotulo={apagando ? t("apagando") : t("apagar")}
           classeDoBotao={acao}
           aoConfirmar={apagar}
           desabilitado={apagando}
         />
       </div>
-      <p className="text-xs text-tinta-suave">Apagar a antologia não apaga os poemas.</p>
+      <p className="text-xs text-tinta-suave">{t("naoApagaPoemas")}</p>
       {erro && <p className="mt-1 text-sm text-destaque">{erro}</p>}
     </div>
   );
@@ -481,7 +492,8 @@ function TirarDaAntologia({
   aoTirar: () => Promise<void>;
   recuo?: boolean;
 }) {
-  const { ocupado: tirando, erro, executar } = useAcaoAssincrona("não deu para tirar da antologia");
+  const t = useTranslations("AntologiaPagina");
+  const { ocupado: tirando, erro, executar } = useAcaoAssincrona(t("falhaTirar"));
   const tirar = () => executar(aoTirar);
 
   // Um botão por poema ou renga: o rótulo diz qual.
@@ -490,11 +502,11 @@ function TirarDaAntologia({
       <button
         type="button"
         onClick={tirar}
-        aria-label={`tirar ${qual} da antologia`}
+        aria-label={t("tirarQual", { qual })}
         disabled={tirando}
         className="min-h-11 cursor-pointer text-[0.8125rem] text-tinta-suave hover:text-destaque disabled:opacity-50"
       >
-        {tirando ? "tirando..." : "tirar da antologia"}
+        {tirando ? t("tirando") : t("tirar")}
       </button>
       {erro && <p className="text-xs text-destaque">{erro}</p>}
     </div>

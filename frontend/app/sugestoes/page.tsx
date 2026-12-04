@@ -5,6 +5,7 @@
 // busca por nome ou @username (components/GradeDeSugestoes.tsx). "pular" (ou
 // "continuar", depois de seguir alguém) leva ao Início, que abre no "Para você".
 
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -13,24 +14,25 @@ import { GradeDeSugestoes } from "@/components/GradeDeSugestoes";
 import { caminhoDosGostos } from "@/lib/api";
 
 export default function SugestoesPage() {
+  const t = useTranslations("QuemSeguir");
   const [seguidas, setSeguidas] = useState(0);
 
   return (
     <div>
-      <title>Quem seguir · Verso</title>
-      <CabecalhoPagina titulo="Quem seguir" voltar />
+      <title>{t("titulo")}</title>
+      <CabecalhoPagina titulo={t("abertura")} voltar />
       <div className="linha-da-folha flex flex-wrap items-center justify-between gap-3 border-b border-borda py-3">
         <p className="text-sm text-tinta-suave">
-          Siga poetas para ver os poemas deles na aba Seguindo.{" "}
+          {t("texto")}{" "}
           <Link href={caminhoDosGostos("/sugestoes")} className="underline">
-            Ajustar o que você gosta
+            {t("ajustar")}
           </Link>
         </p>
         <Link
           href="/"
           className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-borda px-4 text-sm font-bold hover:border-destaque hover:text-destaque"
         >
-          {seguidas > 0 ? "continuar" : "pular"}
+          {seguidas > 0 ? t("continuar") : t("pular")}
         </Link>
       </div>
       <div className="p-4">

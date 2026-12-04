@@ -936,6 +936,27 @@ decisão 15.
   antes da primeira pintura, sem piscar o tema errado, e vale também na tela de
   entrada. O custo é cada aparelho ter a sua escolha.
 
+### 21. A interface em português e em inglês
+
+- **Contexto:** o vídeo de lançamento é em inglês, e a interface só existia em
+  português (textos fixos nos componentes, `<html lang="pt-BR">`). Só a
+  tradução dos poemas por IA já seguia a língua do navegador.
+- **Escolha (decisão do Neto):** inglês como segunda língua, com next-intl e
+  sem mudar as URLs. Na primeira visita vale a língua do navegador
+  (`Accept-Language`: inglês vira inglês; qualquer outra, português); nas
+  Preferências, "Língua" fixa a escolha num cookie. Os textos estão em
+  `frontend/messages/pt.json` e `en.json`, com as chaves tipadas (chave que não
+  existe é erro de compilação).
+- **A API acompanha:** o front manda `Accept-Language` em todo pedido e o
+  backend devolve na mesma língua os erros (o `detail` e o 422 do pydantic), o
+  motivo da renga e da conversa, o aviso da oficina e os rótulos de escolas,
+  formas e épocas (`backend/app/i18n.py`). As rotas com cache variam por língua.
+- **O que não se traduz:** os poemas, os nomes e as bios (são de quem escreveu;
+  para o poema há a tradução por IA) e as tags.
+- **O custo:** a língua vem do cookie ou do cabeçalho do pedido, então nenhuma
+  página é mais pré-renderizada no build; todas são desenhadas no servidor a
+  cada pedido.
+
 ### O que ficou de fora e por quê
 
 Cada corte foi pensado para quem lê e escreve poesia, em 12 dias de prazo

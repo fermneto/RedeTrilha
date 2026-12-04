@@ -4,11 +4,11 @@
 // texto. Não depende só da cor: a forma é própria, tem aria-label e um tooltip no
 // hover com "domínio público" e os anos de vida.
 
+import { useTranslations } from "next-intl";
 import { useEffect, useId, useState } from "react";
 
 import { anosDeVida, type User } from "@/lib/api";
 
-const ROTULO_CONSAGRADO = "Poeta consagrado (domínio público)";
 
 // Largura máxima do tooltip (max-w-56) e folga mínima até a borda da tela.
 const LARGURA_DO_TOOLTIP = 224;
@@ -54,6 +54,7 @@ function Lacre({ className }: { className?: string }) {
 }
 
 export function SeloConsagrado({ usuario, className = "h-[1.1em] w-[1.1em]" }: { usuario: User; className?: string }) {
+  const t = useTranslations("Comum");
   const id = useId();
   const [aberto, setAberto] = useState(false);
   const [alinhamento, setAlinhamento] = useState<Alinhamento>("centro");
@@ -80,7 +81,7 @@ export function SeloConsagrado({ usuario, className = "h-[1.1em] w-[1.1em]" }: {
   return (
     <span
       role="img"
-      aria-label={ROTULO_CONSAGRADO}
+      aria-label={t("consagradoRotulo")}
       aria-describedby={id}
       onMouseEnter={(e) => {
         setAlinhamento(alinhamentoPara(e.currentTarget.getBoundingClientRect()));
@@ -96,7 +97,7 @@ export function SeloConsagrado({ usuario, className = "h-[1.1em] w-[1.1em]" }: {
           role="tooltip"
           className="block w-max max-w-56 rounded-lg bg-tinta px-2.5 py-1.5 text-left text-xs leading-snug font-medium tracking-normal text-papel shadow-[0_4px_16px_-4px_rgb(0_0_0/0.3)]"
         >
-          Poeta consagrado · domínio público
+          {t("consagradoTooltip")}
           {vida && <span className="block font-normal tabular-nums opacity-80">{vida}</span>}
         </span>
       </span>

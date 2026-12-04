@@ -6,11 +6,13 @@ from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from sqlalchemy import inspect, select, text
 from sqlalchemy.exc import DataError
 
 from app.db import POOL, Base, SessionLocal, engine
 from app.erros import dado_recusado_pelo_banco, erro_de_validacao
+from app.i18n import LinguaDoPedido, erro_http
 from app.limite_do_banco import LimiteDeConexoes
 from app.models.user import User
 from app.observabilidade import erro_interno, iniciar_sentry
@@ -146,14 +148,18 @@ iniciar_sentry()
 app = FastAPI(title="Rede Social da Trilha", lifespan=lifespan)
 # 422 em português em toda a API (ver app/erros.py).
 app.add_exception_handler(RequestValidationError, erro_de_validacao)
+# O `detail` das HTTPException na língua do pedido (Accept-Language, ver app/i18n.py).
+app.add_exception_handler(StarletteHTTPException, erro_http)
 # 422 também para o valor que o banco recusa (rede de segurança, ver app/erros.py).
 app.add_exception_handler(DataError, dado_recusado_pelo_banco)
 # 500: uma linha JSON no log por erro não tratado (ver app/observabilidade.py).
 app.add_exception_handler(Exception, erro_interno)
 
-# A ordem de fora para dentro é a inversa da de registro: CORS, gzip, fila do banco.
+# A ordem de fora para dentro é a inversa da de registro: CORS, gzip, língua, fila do banco.
 # Fila: no máximo POOL.maximo requisições com conexão ao mesmo tempo (app/limite_do_banco.py).
 app.add_middleware(LimiteDeConexoes, maximo=POOL.maximo)
+# A língua do pedido (pt ou en) para as mensagens da API (app/i18n.py).
+app.add_middleware(LinguaDoPedido)
 # Poemas e feeds são JSON de texto: o gzip corta ~70% dos bytes. Abaixo de 1 KB não compensa.
 # O stream de mensagens (text/event-stream) fica fora: o Starlette não comprime esse
 # tipo, porque comprimir seguraria os eventos em buffer (tests/test_mensagens_stream.py).

@@ -9,11 +9,12 @@
 // (a pergunta vem em `children`, logo abaixo do seletor).
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 
 const FORMATOS = [
-  { valor: "poema", rotulo: "Poema", href: "/escrever" },
-  { valor: "renga", rotulo: "Renga", href: "/rengas/nova" },
-  { valor: "antologia", rotulo: "Antologia", href: "/antologias/nova" },
+  { valor: "poema", href: "/escrever" },
+  { valor: "renga", href: "/rengas/nova" },
+  { valor: "antologia", href: "/antologias/nova" },
 ] as const;
 
 export type Formato = (typeof FORMATOS)[number]["valor"];
@@ -26,12 +27,13 @@ type Props = {
 };
 
 export function FormatoDeEscrita({ atual, aoEscolher, children }: Props) {
+  const t = useTranslations("Formato");
   return (
     // data-sem-folhear: a troca de formato pode ser segurada (a pergunta da
     // antologia), e o livro não deve folhear sem sair da página (Folhear.tsx).
-    <nav aria-label="O que escrever" data-sem-folhear="" className="px-4 py-3">
+    <nav data-nav="o-que-escrever" aria-label={t("oQueEscrever")} data-sem-folhear="" className="px-4 py-3">
       <ul className="inline-flex rounded-full border border-borda p-1">
-        {FORMATOS.map(({ valor, rotulo, href }) => {
+        {FORMATOS.map(({ valor, href }) => {
           const ativo = valor === atual;
           return (
             <li key={valor}>
@@ -44,7 +46,7 @@ export function FormatoDeEscrita({ atual, aoEscolher, children }: Props) {
                   ativo ? "bg-tinta text-papel" : "text-tinta-suave hover:text-tinta"
                 }`}
               >
-                {rotulo}
+                {t(valor)}
               </Link>
             </li>
           );

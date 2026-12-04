@@ -5,6 +5,8 @@
 // numa antologia, enviar), os comentários em fio e o campo de comentar no pé.
 // Usado pelo feed, uma folha por item, e pela página do poema.
 
+import { emIngles } from "@/lib/lingua";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { type ReactNode } from "react";
 
@@ -27,7 +29,8 @@ export function poemaDe(post: Post): Post {
 
 export function rotuloDoPoema(post: Post): string {
   const poema = poemaDe(post);
-  return `${poema.titulo ?? "poema sem título"}, de ${poema.autor.name}`;
+  const titulo = poema.titulo ?? (emIngles() ? "untitled poem" : "poema sem título");
+  return emIngles() ? `${titulo}, by ${poema.autor.name}` : `${titulo}, de ${poema.autor.name}`;
 }
 
 // A página da conversa: as margens do livro, mas sem a de baixo, para o campo
@@ -80,6 +83,7 @@ export function ConversaDaRenga({
   repercussao?: ReactNode;
   naPropriaPagina?: boolean;
 }) {
+  const t = useTranslations("Caderno");
   return (
     <div className={MARGEM_DA_CONVERSA}>
       <div className={ACOES_PRESAS}>
@@ -90,9 +94,9 @@ export function ConversaDaRenga({
             className="-ml-3 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-3 text-sm font-semibold text-destaque transition-colors duration-150 hover:bg-tinta/5"
           >
             <IconeRenga className="h-[1.125rem] w-[1.125rem]" />
-            escrever a próxima estrofe
+            {t("proximaEstrofe")}
             <span className="font-normal text-tinta-suave tabular-nums">
-              · {renga.qtd_estrofes + 1}ª de {renga.limite}
+              {t("ordinalDe", { n: renga.qtd_estrofes + 1, limite: renga.limite })}
             </span>
           </Link>
         )}
@@ -114,7 +118,7 @@ export function folhaDoItem(item: ItemDoFeed, euId: number | null, topo: ReactNo
     return {
       chave,
       rotulo: `renga ${renga.titulo}`,
-      rotuloDaDireita: `ações e comentários da renga ${renga.titulo}`,
+      rotuloDaDireita: emIngles() ? `actions and comments for the renga ${renga.titulo}` : `ações e comentários da renga ${renga.titulo}`,
       esquerda: (
         <div className="pb-4">
           {topo}
@@ -147,7 +151,9 @@ export function folhaDoItem(item: ItemDoFeed, euId: number | null, topo: ReactNo
   return {
     chave,
     rotulo: rotuloDoPoema(item),
-    rotuloDaDireita: `ações e comentários de ${poema.titulo ?? "poema sem título"}`,
+    rotuloDaDireita: emIngles()
+      ? `actions and comments for ${poema.titulo ?? "untitled poem"}`
+      : `ações e comentários de ${poema.titulo ?? "poema sem título"}`,
     esquerda: (
       <div className="pb-4">
         {topo}

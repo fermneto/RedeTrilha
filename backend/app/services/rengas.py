@@ -19,6 +19,7 @@ from sqlalchemy import exists, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.i18n import t
 from app.models.citacao_renga import CitacaoRenga
 from app.models.comentario_renga import ComentarioRenga
 from app.models.curtida_renga import CurtidaRenga
@@ -230,7 +231,7 @@ def _detalhe(
         ],
         convidados=[UserOut.model_validate(u) for u in convidados],
         posso_escrever=impedimento is None,
-        motivo=impedimento[1] if impedimento else None,
+        motivo=t(impedimento[1]) if impedimento else None,
     )
 
 

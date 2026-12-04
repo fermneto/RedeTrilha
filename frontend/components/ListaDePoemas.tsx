@@ -4,6 +4,7 @@
 // e pelo Explorar (que pagina por offset: ver buscarExplorar em lib/api.ts). No feed
 // e no perfil, as rengas vêm misturadas aos poemas.
 
+import { useTranslations } from "next-intl";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 
 import { AvisoDeErro } from "@/components/AvisoDeErro";
@@ -26,6 +27,7 @@ type Props = {
 };
 
 export function ListaDePoemas({ buscar, vazio, textoDoFim, intercalar }: Props) {
+  const t = useTranslations("Lista");
   const [poemas, setPoemas] = useState<ItemDoFeed[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [fim, setFim] = useState(false);
@@ -49,7 +51,7 @@ export function ListaDePoemas({ buscar, vazio, textoDoFim, intercalar }: Props) 
       setFim(pagina.proximo_cursor === null);
       setErro(null);
     } catch (e) {
-      setErro(mensagemDeFalha(e, "não deu para carregar os poemas"));
+      setErro(mensagemDeFalha(e, t("falha")));
     } finally {
       pedindo.current = false;
       setCarregando(false);
@@ -87,7 +89,7 @@ export function ListaDePoemas({ buscar, vazio, textoDoFim, intercalar }: Props) 
         <AvisoDeErro className="m-4" como="div">
           <p>{erro}</p>
           <button type="button" onClick={() => setErro(null)} className="mt-1 cursor-pointer underline">
-            tentar de novo
+            {t("tentarDeNovo")}
           </button>
         </AvisoDeErro>
       )}

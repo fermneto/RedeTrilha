@@ -1,6 +1,7 @@
 // Paginação numerada: "‹ 1 2 3 … 8 ›". São links (o voltar do navegador volta de
 // página), e a página atual leva aria-current.
 
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 
 type Props = {
@@ -35,12 +36,13 @@ const base =
   "flex h-11 min-w-11 items-center justify-center rounded-full px-2 text-sm font-bold tabular-nums";
 
 export function Paginacao({ atual, total, href }: Props) {
+  const t = useTranslations("Comum");
   if (total <= 1) return null;
   return (
-    <nav aria-label="páginas" className="flex justify-center">
+    <nav aria-label={t("paginas")} className="flex justify-center">
       <ul className="flex flex-wrap items-center justify-center gap-1">
         <li>
-          <Seta pagina={atual - 1} total={total} href={href} rotulo="página anterior" simbolo="‹" />
+          <Seta pagina={atual - 1} total={total} href={href} rotulo={t("paginaAnterior")} simbolo="‹" />
         </li>
         {paginasVisiveis(atual, total).map((p, i) =>
           p === "…" ? (
@@ -52,7 +54,7 @@ export function Paginacao({ atual, total, href }: Props) {
               <Link
                 href={href(p)}
                 aria-current={p === atual ? "page" : undefined}
-                aria-label={`página ${p}`}
+                aria-label={t("pagina", { n: p })}
                 className={`${base} ${p === atual ? "bg-tinta text-papel" : "realce text-tinta"}`}
               >
                 {p}
@@ -61,7 +63,7 @@ export function Paginacao({ atual, total, href }: Props) {
           ),
         )}
         <li>
-          <Seta pagina={atual + 1} total={total} href={href} rotulo="próxima página" simbolo="›" />
+          <Seta pagina={atual + 1} total={total} href={href} rotulo={t("proximaPagina")} simbolo="›" />
         </li>
       </ul>
     </nav>

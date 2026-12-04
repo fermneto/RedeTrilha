@@ -3,6 +3,7 @@
 // estica sobre ele (after:absolute), e o botão Seguir fica por cima (relative z-10),
 // sem um link dentro do outro.
 
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { Avatar } from "@/components/Avatar";
@@ -24,6 +25,7 @@ export function CartaoDoAcervo({ poeta: inicial, proprio, escolas = [], aoSeguir
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState(false);
   const vida = anosDeVida(poeta);
+  const t = useTranslations("Cartao");
 
   // Otimista, como no PerfilCabecalho: muda o botão e o contador antes da
   // resposta e volta atrás se falhar.
@@ -64,7 +66,7 @@ export function CartaoDoAcervo({ poeta: inicial, proprio, escolas = [], aoSeguir
         : poeta.bio && <p className="line-clamp-2 text-sm break-words">{poeta.bio}</p>}
 
       {escolas.length > 0 && (
-        <ul aria-label="escolas" className="flex flex-wrap gap-1.5">
+        <ul aria-label={t("escolas")} className="flex flex-wrap gap-1.5">
           {escolas.map((escola) => (
             <li key={escola} className="rounded-full border border-borda px-2 py-0.5 text-xs text-tinta-suave">
               {escola}
@@ -76,11 +78,11 @@ export function CartaoDoAcervo({ poeta: inicial, proprio, escolas = [], aoSeguir
       <div className="mt-auto flex items-center justify-between gap-3">
         <p className="text-sm text-tinta-suave">
           {erro ? (
-            <span className="text-destaque">não deu, tente de novo</span>
+            <span className="text-destaque">{t("erro")}</span>
           ) : (
             <>
-              <Numero n={poeta.poemas} singular="poema" plural="poemas" /> ·{" "}
-              <Numero n={poeta.seguidores} singular="seguidor" plural="seguidores" />
+              <Numero n={poeta.poemas} singular={t("poema")} plural={t("poemas")} /> ·{" "}
+              <Numero n={poeta.seguidores} singular={t("seguidor")} plural={t("seguidores")} />
             </>
           )}
         </p>
@@ -90,14 +92,14 @@ export function CartaoDoAcervo({ poeta: inicial, proprio, escolas = [], aoSeguir
             onClick={alternarSeguir}
             disabled={enviando}
             aria-pressed={poeta.sigo}
-            aria-label={`Seguir ${poeta.name}`}
+            aria-label={t("seguirNome", { nome: poeta.name })}
             className={`relative z-10 min-h-11 shrink-0 cursor-pointer rounded-full px-4 text-sm font-bold transition-colors duration-150 disabled:cursor-wait disabled:opacity-60 ${
               poeta.sigo
                 ? "border border-borda bg-papel-alto text-tinta hover:border-destaque hover:text-destaque"
                 : "bg-tinta text-papel hover:bg-tinta/85"
             }`}
           >
-            {poeta.sigo ? "Seguindo" : "Seguir"}
+            {poeta.sigo ? t("seguindo") : t("seguir")}
           </button>
         )}
       </div>

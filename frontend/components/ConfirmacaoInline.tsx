@@ -3,6 +3,7 @@
 // apagar poema, no apagar comentário e no apagar antologia. Ao abrir, o foco vai
 // para o "não" (Enter sem querer não confirma); Esc ou clique fora cancelam.
 
+import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
 import { useFecharAoSair } from "@/hooks/useFecharAoSair";
@@ -34,6 +35,7 @@ export function ConfirmacaoInline({
   devolverFoco = true,
   children,
 }: Props) {
+  const t = useTranslations("Comum");
   const [confirmando, setConfirmando] = useState(false);
   const confirmacao = useRef<HTMLDivElement>(null);
   const botao = useRef<HTMLButtonElement>(null);
@@ -76,11 +78,11 @@ export function ConfirmacaoInline({
         disabled={desabilitado}
         className={`${alturaDeToque}cursor-pointer text-destaque hover:underline disabled:opacity-50`}
       >
-        sim
+        {t("sim")}
       </button>{" "}
       /{" "}
       <button type="button" onClick={() => cancelar(true)} className={`${alturaDeToque}cursor-pointer hover:text-tinta`}>
-        não
+        {t("nao")}
       </button>
       {children}
     </div>

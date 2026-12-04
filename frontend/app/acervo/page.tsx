@@ -2,6 +2,7 @@
 // O Acervo virou a aba Poetas do Explorar (/explorar?aba=poetas, decisão 17). A rota fica
 // para os links antigos e redireciona para lá, levando os filtros e a página.
 
+import { useTranslations } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect } from "react";
 
@@ -17,6 +18,7 @@ export default function AcervoPage() {
 }
 
 function IrAoAcervoDoExplorar() {
+  const t = useTranslations("Comum");
   const router = useRouter();
   const busca = useSearchParams();
   const { filtros, pagina } = lerFiltrosDoAcervo(busca);
@@ -26,5 +28,5 @@ function IrAoAcervoDoExplorar() {
     router.replace(destino);
   }, [router, destino]);
 
-  return <p className="px-4 py-8 text-sm text-tinta-suave">carregando...</p>;
+  return <p className="px-4 py-8 text-sm text-tinta-suave">{t("carregando")}</p>;
 }

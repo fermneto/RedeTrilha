@@ -1,6 +1,7 @@
 // Uma linha do "índice" no pé da página do poema (Mais do autor, Da mesma
 // forma): o título, ou o primeiro verso, e o começo do poema, em serifada.
 
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 
 import { VersoFormatado } from "@/components/TextoFormatado";
@@ -8,6 +9,7 @@ import type { Post } from "@/lib/api";
 import { textoSemMarcas } from "@/lib/marcas";
 
 export function ItemDoIndice({ poema, comAutor = false }: { poema: Post; comAutor?: boolean }) {
+  const t = useTranslations("Indice");
   const primeiro = primeiroVerso(poema.texto);
   return (
     <li>
@@ -20,7 +22,7 @@ export function ItemDoIndice({ poema, comAutor = false }: { poema: Post; comAuto
             poema.titulo ? "text-tinta-suave" : "italic group-hover:underline"
           }`}
         >
-          {primeiro ? <VersoFormatado linha={primeiro} /> : "poema sem título"}
+          {primeiro ? <VersoFormatado linha={primeiro} /> : t("semTitulo")}
         </span>
         {comAutor && <span className="block text-[0.8125rem] text-tinta-suave">{poema.autor.name}</span>}
       </Link>

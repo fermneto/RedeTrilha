@@ -4,6 +4,7 @@
 // tinta a cada passo. As preferências pelo menu usam os mesmos passos dentro do
 // layout do site, com a PassosNoSite.
 
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 
 import { CabecalhoPagina } from "@/components/CabecalhoPagina";
@@ -22,6 +23,8 @@ type Props = {
 const LARGURAS = { estreita: "max-w-[38rem]", larga: "max-w-[60rem]" };
 
 export function TelaDeBoasVindas({ passo = 1, total = 1, largura = "estreita", acoes, children }: Props) {
+  const tn = useTranslations("Nav");
+  const t = useTranslations("BoasVindas");
   const coluna = `mx-auto w-full ${LARGURAS[largura]} px-4 sm:px-6`;
   const comProgresso = total > 1;
 
@@ -33,14 +36,14 @@ export function TelaDeBoasVindas({ passo = 1, total = 1, largura = "estreita", a
         <div className={`${coluna} flex h-14 items-baseline justify-between gap-4 pt-3.5`}>
           <Link
             href="/"
-            aria-label="Verso, início"
+            aria-label={tn("versoInicio")}
             className="-mx-1 rounded-lg px-1 font-serifada text-[1.75rem] leading-none font-semibold italic tracking-tight"
           >
             <span aria-hidden="true">Verso</span>
           </Link>
           {comProgresso && (
             <p className="text-sm text-tinta-suave tabular-nums">
-              passo {passo} de {total}
+              {t("passo", { passo, total })}
             </p>
           )}
         </div>
@@ -66,13 +69,14 @@ export function TelaDeBoasVindas({ passo = 1, total = 1, largura = "estreita", a
 // coluna, o passo em texto e as ações no fim, sem barra fixa (no celular, a
 // barra de navegação do site já ocupa o rodapé).
 export function PassosNoSite({ passo = 1, total = 1, acoes, children }: Omit<Props, "largura">) {
+  const t = useTranslations("BoasVindas");
   return (
     <div>
-      <CabecalhoPagina titulo="Preferências" comoTitulo={false} voltar />
+      <CabecalhoPagina titulo={t("preferencias")} comoTitulo={false} voltar />
       <div className="p-4">
         {total > 1 && (
           <p className="mb-3 text-sm text-tinta-suave tabular-nums">
-            passo {passo} de {total}
+            {t("passo", { passo, total })}
           </p>
         )}
         {children}

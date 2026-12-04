@@ -5,6 +5,7 @@
 // "continuar escrevendo" (Enter sem querer não perde nada); Esc ou clique fora
 // também continuam escrevendo e devolvem o foco a quem abriu a pergunta.
 
+import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 
 import { useAcaoAssincrona } from "@/hooks/useAcaoAssincrona";
@@ -17,9 +18,10 @@ type Props = {
 };
 
 export function ConfirmacaoDaTroca({ aoSalvar, aoDescartar, aoContinuar }: Props) {
+  const t = useTranslations("Troca");
   const caixa = useRef<HTMLDivElement>(null);
   const continuar = useRef<HTMLButtonElement>(null);
-  const { ocupado: salvando, erro, executar } = useAcaoAssincrona("não deu para salvar o rascunho");
+  const { ocupado: salvando, erro, executar } = useAcaoAssincrona(t("falha"));
 
   useEffect(() => {
     continuar.current?.focus();
@@ -31,16 +33,16 @@ export function ConfirmacaoDaTroca({ aoSalvar, aoDescartar, aoContinuar }: Props
 
   const acao = "min-h-11 cursor-pointer disabled:cursor-default disabled:opacity-50";
   return (
-    <div ref={caixa} role="group" aria-label="Descartar o poema?" className="mt-2 text-sm text-tinta-suave">
+    <div ref={caixa} role="group" aria-label={t("descartarPergunta")} className="mt-2 text-sm text-tinta-suave">
       {/* No celular, a pergunta numa linha e as três saídas embaixo; do sm em diante,
           tudo numa linha. */}
       <div className="flex flex-wrap items-center gap-x-4">
-        <p className="w-full pt-1 text-tinta sm:w-auto sm:pt-0">Descartar o poema?</p>
+        <p className="w-full pt-1 text-tinta sm:w-auto sm:pt-0">{t("descartarPergunta")}</p>
         <button type="button" onClick={salvar} disabled={salvando} className={`${acao} text-destaque hover:underline`}>
-          {salvando ? "salvando..." : "salvar como rascunho"}
+          {salvando ? t("salvando") : t("salvarRascunho")}
         </button>
         <button type="button" onClick={aoDescartar} disabled={salvando} className={`${acao} hover:text-tinta`}>
-          descartar
+          {t("descartar")}
         </button>
         <button
           ref={continuar}
@@ -49,7 +51,7 @@ export function ConfirmacaoDaTroca({ aoSalvar, aoDescartar, aoContinuar }: Props
           disabled={salvando}
           className={`${acao} font-semibold text-tinta hover:underline`}
         >
-          continuar escrevendo
+          {t("continuar")}
         </button>
       </div>
       {erro && (

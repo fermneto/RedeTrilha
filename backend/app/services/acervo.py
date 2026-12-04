@@ -28,6 +28,7 @@ from sqlalchemy import Row, and_, case, false, func, select
 from sqlalchemy.orm import Session
 
 from app.core.texto import normalizar
+from app.i18n import t
 from app.models.post import Post
 from app.models.user import User
 from app.schemas.acervo import (
@@ -149,7 +150,7 @@ def opcoes_de_filtro(db: Session, filtros: Filtros) -> FiltrosDoAcervo:
         epocas=[
             EpocaDoAcervo(
                 chave=faixa.chave,
-                rotulo=faixa.rotulo,
+                rotulo=t(faixa.rotulo),
                 inicio=faixa.inicio,
                 fim=faixa.fim,
                 poetas=por_epoca.get(faixa.chave, 0),

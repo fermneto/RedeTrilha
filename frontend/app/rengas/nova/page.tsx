@@ -5,6 +5,7 @@
 // pessoa já tinha começado um poema, ele chega como a 1ª estrofe e o título dele
 // como o da renga, os dois editáveis (lib/trocaDeFormato.ts).
 
+import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 
@@ -17,15 +18,17 @@ import { criarRenga, ErroDaApi, lerUsernames, mensagemDeFalha, type ModoDaRenga 
 import { LIMITES } from "@/lib/vocabulario";
 import { lerPoemaParaRenga } from "@/lib/trocaDeFormato";
 
-const MODOS: { valor: ModoDaRenga; rotulo: string; explicacao: string }[] = [
-  { valor: "aberta", rotulo: "Aberta", explicacao: "qualquer pessoa logada escreve a próxima estrofe" },
-  { valor: "convidados", rotulo: "Só convidados", explicacao: "só você e quem você convidar" },
-];
+const MODOS = [
+  { valor: "aberta", rotulo: "aberta", explicacao: "abertaExp" },
+  { valor: "convidados", rotulo: "convidados", explicacao: "convidadosExp" },
+] as const satisfies readonly { valor: ModoDaRenga; rotulo: string; explicacao: string }[];
 
 const campo =
   "w-full rounded-xl border border-borda bg-papel px-3 py-2 text-tinta transition-colors duration-150 focus:border-destaque focus:ring-2 focus:ring-destaque/25 focus:outline-none";
 
 export default function NovaRengaPage() {
+  const te = useTranslations("Escrever");
+  const t = useTranslations("NovaRenga");
   const router = useRouter();
   const [titulo, setTitulo] = useState("");
   const [estrofe, setEstrofe] = useState("");
@@ -50,8 +53,8 @@ export default function NovaRengaPage() {
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
     const faltando: Record<string, string> = {};
-    if (!titulo.trim()) faltando.titulo = "a renga precisa de um título";
-    if (!estrofe.trim()) faltando.primeira_estrofe = "a estrofe não pode ficar vazia";
+    if (!titulo.trim()) faltando.titulo = t("precisaTitulo");
+    if (!estrofe.trim()) faltando.primeira_estrofe = t("estrofeVazia");
     if (Object.keys(faltando).length > 0) {
       setCampos(faltando);
       return;
@@ -71,26 +74,26 @@ export default function NovaRengaPage() {
       router.push(`/rengas/${renga.id}`);
     } catch (err) {
       if (err instanceof ErroDaApi && Object.keys(err.campos).length > 0) setCampos(err.campos);
-      else setErro(mensagemDeFalha(err, "não deu para criar a renga"));
+      else setErro(mensagemDeFalha(err, t("falha")));
       setEnviando(false);
     }
   }
 
   return (
     <div>
-      <CabecalhoPagina titulo="Escrever" voltar />
+      <CabecalhoPagina titulo={te("escrever")} voltar />
       <FormatoDeEscrita atual="renga" />
       <form onSubmit={enviar} noValidate className="space-y-6 px-4 py-5">
         <div>
           <label htmlFor={`${id}-titulo`} className="block text-sm font-semibold">
-            Título
+            {t("titulo")}
           </label>
           <input
             id={`${id}-titulo`}
             value={titulo}
             onChange={(e) => setTitulo(e.target.value)}
             maxLength={LIMITES.renga_titulo_max}
-            placeholder="Renga da chuva no CCHLA"
+            placeholder={t("tituloPlaceholder")}
             aria-invalid={Boolean(campos.titulo)}
             aria-describedby={campos.titulo ? `${id}-titulo-erro` : undefined}
             className={`${campo} poema-titulo mt-1.5`}
@@ -106,7 +109,7 @@ export default function NovaRengaPage() {
           <EditorDePoema
             valor={estrofe}
             aoMudar={setEstrofe}
-            rotulo={<span className="font-semibold">Primeira estrofe</span>}
+            rotulo={<span className="font-semibold">{t("primeira")}</span>}
             idRotulo={`${id}-estrofe`}
             idAjuda={campos.primeira_estrofe ? `${id}-estrofe-ajuda ${id}-estrofe-erro` : `${id}-estrofe-ajuda`}
             invalido={Boolean(campos.primeira_estrofe)}
@@ -114,7 +117,7 @@ export default function NovaRengaPage() {
             classe={campo}
           />
           <span id={`${id}-estrofe-ajuda`} className="mt-1 block text-xs text-tinta-suave">
-            Quebras de linha e recuos ficam como você escrever. Para formatar, selecione o trecho.
+            {t("ajuda")}
           </span>
           {campos.primeira_estrofe && (
             <span id={`${id}-estrofe-erro`} className="mt-1 block text-xs text-destaque">
@@ -124,7 +127,7 @@ export default function NovaRengaPage() {
         </div>
 
         <fieldset className="text-sm" aria-describedby={`${id}-modo`}>
-          <legend className="font-semibold">Quem escreve</legend>
+          <legend className="font-semibold">{t("quemEscreve")}</legend>
           <div className="mt-1">
             {MODOS.map((m) => (
               <label key={m.valor} className="flex min-h-11 cursor-pointer items-start gap-3 py-1.5">
@@ -137,21 +140,21 @@ export default function NovaRengaPage() {
                   className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--color-destaque)]"
                 />
                 <span>
-                  <span className="block">{m.rotulo}</span>
-                  <span className="block text-tinta-suave">{m.explicacao}</span>
+                  <span className="block">{t(m.rotulo)}</span>
+                  <span className="block text-tinta-suave">{t(m.explicacao)}</span>
                 </span>
               </label>
             ))}
           </div>
           <p id={`${id}-modo`} className="mt-1 text-xs text-tinta-suave">
-            Em qualquer modo, ninguém escreve duas estrofes seguidas.
+            {t("nuncaSeguidas")}
           </p>
         </fieldset>
 
         {modo === "convidados" && (
           <div>
             <label htmlFor={`${id}-convidados`} className="block text-sm font-semibold">
-              Convidados
+              {t("convidadosRotulo")}
             </label>
             <input
               id={`${id}-convidados`}
@@ -162,14 +165,14 @@ export default function NovaRengaPage() {
               className={`${campo} mt-1.5`}
             />
             <span id={`${id}-convidados-ajuda`} className="mt-1 block text-xs text-tinta-suave">
-              Usernames separados por vírgula ou espaço. Consagrados não entram (não têm login).
+              {t("convidadosAjuda")}
             </span>
           </div>
         )}
 
         <div>
           <label htmlFor={`${id}-limite`} className="block text-sm font-semibold">
-            Limite de estrofes
+            {t("limite")}
           </label>
           <input
             id={`${id}-limite`}
@@ -188,7 +191,7 @@ export default function NovaRengaPage() {
             className={`mt-1 block text-xs ${campos.limite ? "text-destaque" : "text-tinta-suave"}`}
           >
             {campos.limite ??
-              `De ${LIMITES.renga_limite_min} a ${LIMITES.renga_limite_max}, contando a sua. Ao chegar nele, a renga fecha.`}
+              t("limiteAjuda", { min: LIMITES.renga_limite_min, max: LIMITES.renga_limite_max })}
           </span>
         </div>
 
@@ -203,7 +206,7 @@ export default function NovaRengaPage() {
           disabled={enviando}
           className="min-h-11 cursor-pointer rounded-full bg-destaque px-5 text-sm font-bold text-papel transition-[filter] duration-150 hover:brightness-110 disabled:cursor-wait disabled:opacity-50"
         >
-          {enviando ? "criando..." : "Começar a renga"}
+          {enviando ? t("criando") : t("comecar")}
         </button>
       </form>
     </div>

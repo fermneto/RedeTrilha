@@ -2,13 +2,14 @@
 // Nas Preferências: o tema do Verso, claro, escuro ou o do sistema (o padrão).
 // A escolha vale na hora e fica neste navegador (lib/tema.ts).
 
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { aplicarTema, type Tema, TEMAS, temaGuardado } from "@/lib/tema";
 
-const ROTULOS: Record<Tema, string> = { sistema: "Sistema", claro: "Claro", escuro: "Escuro" };
 
 export function EscolhaDoTema() {
+  const tr = useTranslations("Tema");
   // Até montar, nada marcado: a escolha só existe no navegador.
   const [tema, setTema] = useState<Tema | null>(null);
   useEffect(() => setTema(temaGuardado()), []);
@@ -21,10 +22,10 @@ export function EscolhaDoTema() {
   return (
     <section aria-labelledby="aparencia" className="px-4 pt-6">
       <h2 id="aparencia" className="border-b border-borda pb-2 text-sm font-semibold">
-        Aparência
+        {tr("aparencia")}
       </h2>
       <p id="aparencia-texto" className="mt-3 max-w-[56ch] text-sm text-tinta-suave">
-        O papel claro ou escuro. Em Sistema, o Verso acompanha o seu aparelho. Vale neste navegador.
+        {tr("texto")}
       </p>
       <div
         role="radiogroup"
@@ -47,7 +48,7 @@ export function EscolhaDoTema() {
               onChange={() => escolher(t)}
               className="sr-only"
             />
-            {ROTULOS[t]}
+            {tr(t)}
           </label>
         ))}
       </div>

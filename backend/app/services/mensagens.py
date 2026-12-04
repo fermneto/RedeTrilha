@@ -32,6 +32,7 @@ from app.core.caixa_de_entrada import (
     situacao_de_quem_recebe,
 )
 from app.core.limites import INT4_MAX
+from app.i18n import t_opcional
 from app.models.conversa import Conversa, ParticipanteConversa
 from app.models.mensagem import Mensagem
 from app.models.mensagem_renga import MensagemRenga
@@ -99,7 +100,7 @@ def detalhe(db: Session, eu: User, conversa_id: int) -> ConversaDetalhe:
         silenciada=minha.silenciada,
         bloqueei=bloqueei,
         pode_responder=motivo is None,
-        motivo=motivo,
+        motivo=t_opcional(motivo),
         ultima_lida_id=minha.ultima_lida_id,
         visto_ate=outra.ultima_lida_id if outra.situacao == CAIXA else None,
     )

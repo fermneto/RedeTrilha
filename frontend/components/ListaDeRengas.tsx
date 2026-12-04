@@ -4,6 +4,7 @@
 // escrevi ou para as quais fui convidado); filtro e página moram na URL
 // (?aba=rengas&situacao=&pagina=), como no Acervo, e é o Explorar que lê a URL.
 
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
@@ -21,26 +22,25 @@ import {
   type Renga,
   type SituacaoDaRenga,
 } from "@/lib/api";
-import { noPlural } from "@/lib/numeros";
 
 const POR_PAGINA = 20;
 
 // "minhas" só existe no front: vira `minhas=true` na API.
 type FiltroDasRengas = SituacaoDaRenga | "minhas";
 
-const FILTROS: { valor: FiltroDasRengas | null; rotulo: string }[] = [
-  { valor: null, rotulo: "Todas" },
-  { valor: "aberta", rotulo: "Abertas" },
-  { valor: "fechada", rotulo: "Fechadas" },
-  { valor: "minhas", rotulo: "Minhas" },
+const FILTROS: { valor: FiltroDasRengas | null; rotulo: "todas" | "abertas" | "fechadas" | "minhas" }[] = [
+  { valor: null, rotulo: "todas" },
+  { valor: "aberta", rotulo: "abertas" },
+  { valor: "fechada", rotulo: "fechadas" },
+  { valor: "minhas", rotulo: "minhas" },
 ];
 
-const VAZIO: Record<FiltroDasRengas | "todas", string> = {
-  todas: "Nenhuma renga por aqui ainda.",
-  aberta: "Nenhuma renga aberta agora.",
-  fechada: "Nenhuma renga fechada ainda.",
-  minhas: "Você ainda não está em nenhuma renga.",
-};
+const VAZIO = {
+  todas: "vazioTodas",
+  aberta: "vazioAberta",
+  fechada: "vazioFechada",
+  minhas: "vazioMinhas",
+} as const;
 
 // Os mesmos chips do Explorar e do Acervo.
 const chip =
@@ -65,6 +65,7 @@ export function caminhoDasRengas(situacao: FiltroDasRengas | null, pagina: numbe
 }
 
 export function ListaDeRengas({ situacao, pagina }: { situacao: FiltroDasRengas | null; pagina: number }) {
+  const t = useTranslations("Rengas");
   const [resultado, setResultado] = useState<Page<Renga> | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const filtros = useRef<HTMLElement>(null);
@@ -84,7 +85,7 @@ export function ListaDeRengas({ situacao, pagina }: { situacao: FiltroDasRengas 
         setResultado(p);
         setErro(null);
       })
-      .catch((e) => setErro(mensagemDeFalha(e, "não deu para carregar as rengas")));
+      .catch((e) => setErro(mensagemDeFalha(e, t("falha"))));
   }, [situacao, pagina]);
 
   const totalDePaginas = resultado ? Math.ceil(resultado.total / POR_PAGINA) : 0;
@@ -92,11 +93,11 @@ export function ListaDeRengas({ situacao, pagina }: { situacao: FiltroDasRengas 
   return (
     <div>
       <div className="linha-da-folha space-y-3 border-b border-borda py-4">
-        <p className="text-sm text-tinta-suave">Poemas escritos a várias mãos, uma estrofe por vez.</p>
+        <p className="text-sm text-tinta-suave">{t("intro")}</p>
         {/* Como os chips de forma do Explorar: no celular, uma fila que rola de lado. */}
         <nav
           ref={filtros}
-          aria-label="filtrar rengas"
+          aria-label={t("filtrar")}
           className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:thin] sm:flex-wrap sm:overflow-visible"
         >
           {FILTROS.map(({ valor, rotulo }) => (
@@ -108,7 +109,7 @@ export function ListaDeRengas({ situacao, pagina }: { situacao: FiltroDasRengas 
               aria-current={valor === situacao ? "page" : undefined}
               className={`${chip} ${valor === situacao ? chipLigado : chipDesligado}`}
             >
-              {rotulo}
+              {t(rotulo)}
             </Link>
           ))}
         </nav>
@@ -118,15 +119,15 @@ export function ListaDeRengas({ situacao, pagina }: { situacao: FiltroDasRengas 
       {!erro && !resultado && <EsqueletoDeRengas quantos={6} />}
       {resultado && resultado.items.length === 0 && (
         <div className="px-4 py-10 text-center">
-          <p className="font-serifada text-lg">{VAZIO[situacao ?? "todas"]}</p>
+          <p className="font-serifada text-lg">{t(VAZIO[situacao ?? "todas"])}</p>
           <p className="mt-1 text-sm text-tinta-suave">
-            Escreva a primeira estrofe e chame a turma para continuar.
+            {t("chame")}
           </p>
           <Link
             href="/rengas/nova"
             className="realce mt-4 inline-flex min-h-11 items-center rounded-full border border-borda px-5 text-sm font-semibold"
           >
-            Abrir uma renga
+            {t("abrir")}
           </Link>
         </div>
       )}
@@ -151,6 +152,7 @@ export function ListaDeRengas({ situacao, pagina }: { situacao: FiltroDasRengas 
 // Cada linha: título (Literata), quem escreveu e, sempre na mesma posição à
 // esquerda, o selo aberta/fechada, para a lista se ler de cima a baixo.
 function CartaoDaRenga({ renga }: { renga: Renga }) {
+  const t = useTranslations("Rengas");
   return (
     <article className="relative px-4 py-4 transition-colors duration-150 hover:bg-tinta/[0.03]">
       <h2 className="font-serifada text-xl leading-snug font-semibold tracking-[-0.01em] break-words">
@@ -166,13 +168,13 @@ function CartaoDaRenga({ renga }: { renga: Renga }) {
         <SeloDaRenga fechada={renga.fechada} />{" "}
         <span className="tabular-nums">
           {renga.fechada
-            ? `${renga.qtd_estrofes} ${noPlural(renga.qtd_estrofes, "estrofe", "estrofes")}`
-            : `${renga.qtd_estrofes} de ${renga.limite} estrofes`}
+            ? t("nEstrofes", { n: renga.qtd_estrofes })
+            : t("deEstrofes", { n: renga.qtd_estrofes, limite: renga.limite })}
         </span>
-        , {renga.modo === "aberta" ? "qualquer pessoa escreve" : "só convidados"},{" "}
+        , {renga.modo === "aberta" ? t("qualquerPessoa") : t("soConvidados")},{" "}
         {renga.fechada && renga.fechada_em
-          ? `fechada em ${formatarData(renga.fechada_em)}`
-          : `começada em ${formatarData(renga.created_at)}`}
+          ? t("fechadaEm", { data: formatarData(renga.fechada_em) })
+          : t("comecadaEm", { data: formatarData(renga.created_at) })}
       </p>
       {/* Por cima do link do cartão, como os nomes: as ações do poema (#171). */}
       <div className="relative">

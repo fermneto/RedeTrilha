@@ -6,6 +6,7 @@
 // (#71). A barra some com "limpar", Esc ou um toque fora dela. Serve ao PoemaCard
 // e ao RengaCard.
 
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { type RefObject, useEffect, useRef, useState } from "react";
 
@@ -89,15 +90,16 @@ export function BarraDeVersos({
   caminhoDaCitacao: string | null;
   aoLimpar: () => void;
 }) {
+  const t = useTranslations("Versos");
   return (
-    <div ref={barra} role="group" aria-label="versos selecionados" className={CLASSE_DA_BARRA_DE_VERSOS}>
+    <div ref={barra} role="group" aria-label={t("selecionados")} className={CLASSE_DA_BARRA_DE_VERSOS}>
       <span className="px-1 text-sm text-tinta-suave">{referenciaDosVersos(texto, selecao)}</span>
       <Link href={caminhoDaCritica} className={CLASSE_DA_ACAO_DE_VERSOS}>
-        comentar estes versos
+        {t("comentar")}
       </Link>
       {caminhoDaCitacao !== null && (
         <Link href={caminhoDaCitacao} className={CLASSE_DA_ACAO_DE_VERSOS}>
-          citar estes versos
+          {t("citar")}
         </Link>
       )}
       <button
@@ -108,7 +110,7 @@ export function BarraDeVersos({
         }}
         className={`${CLASSE_DA_ACAO_DE_VERSOS} text-tinta-suave`}
       >
-        limpar
+        {t("limpar")}
       </button>
     </div>
   );

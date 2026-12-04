@@ -4,12 +4,12 @@
 // com o negrito, o itálico, o sublinhado e o tachado do poema. A ordem é a do
 // backend (mais poemas na janela), sem curtidas. Usado no Explorar e na coluna direita.
 
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { VersoFormatado } from "@/components/TextoFormatado";
 import { buscarTrending, caminhoDaTag, hashtag, type TagContagem } from "@/lib/api";
-import { noPlural } from "@/lib/numeros";
 
 // null enquanto carrega; [] quando não há tags (ou a rota falhou).
 // `quantas`: 10 no Explorar, 5 na coluna direita.
@@ -29,12 +29,10 @@ export function useEmAlta(quantas = 5): TagContagem[] | null {
   return tags;
 }
 
-function poemasNas24h(contagem: number): string {
-  return `${contagem} ${noPlural(contagem, "poema", "poemas")} nas últimas 24 h`;
-}
 
 // Uma <ol>: o leitor de tela já anuncia a posição, então o número visível é decorativo.
 export function ListaEmAlta({ tags }: { tags: TagContagem[] }) {
+  const t = useTranslations("EmAlta");
   return (
     <ol>
       {tags.map(({ tag, contagem, trecho }, i) => (
@@ -45,7 +43,7 @@ export function ListaEmAlta({ tags }: { tags: TagContagem[] }) {
           >
             <span className="block text-[0.8125rem] text-tinta-suave tabular-nums">
               <span aria-hidden="true">{i + 1} · </span>
-              {poemasNas24h(contagem)}
+              {t("poemas24h", { n: contagem })}
             </span>
             <span className="block font-bold break-words">{hashtag(tag)}</span>
             {trecho && (

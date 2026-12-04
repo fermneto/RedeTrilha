@@ -9,6 +9,7 @@
 // como texto puro. Feito direto sobre o ProseMirror (sem Tiptap): o documento é
 // só versos e quatro marcas, e o resto do Tiptap não teria uso aqui.
 
+import { useTranslations } from "next-intl";
 import { baseKeymap, splitBlockKeepMarks, toggleMark } from "prosemirror-commands";
 import { history, redo, undo } from "prosemirror-history";
 import { keymap } from "prosemirror-keymap";
@@ -105,6 +106,7 @@ export function EditorDePoema({
   refEditavel,
   aoLado,
 }: Props) {
+  const t = useTranslations("Editor");
   const montagem = useRef<HTMLDivElement>(null);
   const vista = useRef<EditorView | null>(null);
   const [estado, setEstado] = useState<EditorState | null>(null);
@@ -230,7 +232,7 @@ export function EditorDePoema({
         )}
         <div
           role="toolbar"
-          aria-label="formatação do texto"
+          aria-label={t("formatacao")}
           onKeyDown={aoTeclarNaBarra}
           className="-mb-0.5 flex items-center gap-0.5"
         >
@@ -245,9 +247,9 @@ export function EditorDePoema({
                 type="button"
                 tabIndex={i === foco ? 0 : -1}
                 aria-pressed={ligado}
-                aria-label={b.rotulo}
+                aria-label={t(b.marca)}
                 aria-keyshortcuts={b.teclas}
-                title={`${b.rotulo} (${b.atalho})`}
+                title={`${t(b.marca)} (${b.atalho})`}
                 // Sem tirar o foco nem a seleção do texto ao apertar.
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
