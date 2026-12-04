@@ -8,6 +8,8 @@ resposta de sucesso: um 401 ou 404 sai sem ele.
   proxy) entregaria a resposta sem conferir o token. `Vary: Authorization`
   separa as entradas de quem trocou de conta no mesmo navegador.
 - `publico`: só em rota sem login e sem nada do usuário.
+- `Vary: Accept-Language` em todas: os rótulos (escolas, formas, épocas) vêm na
+  língua da interface (app/i18n.py), e o navegador guarda uma entrada por língua.
 
 Nunca use em resposta com dado de quem pede (`curti`, `repostei`, `sigo`,
 `posso_escrever`): o navegador mostraria o estado antigo depois do clique.
@@ -20,7 +22,6 @@ def cache(segundos: int, publico: bool = False):
     def _cabecalhos(response: Response) -> None:
         alcance = "public" if publico else "private"
         response.headers["Cache-Control"] = f"{alcance}, max-age={segundos}"
-        if not publico:
-            response.headers["Vary"] = "Authorization"
+        response.headers["Vary"] = "Accept-Language" if publico else "Authorization, Accept-Language"
 
     return Depends(_cabecalhos)
